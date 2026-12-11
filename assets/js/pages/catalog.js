@@ -7,12 +7,14 @@ import { api, showToast, TODAY, addDays, diffDays, fmtDate, fmtRange, fmtMonth }
 import { Auth } from '../core/auth.js'
 import { renderIcon } from '../core/icons.js'
 import { url } from '../core/routes.js'
+import { categoryChip, categoryStyle } from '../core/categories.js'
 
 // Domain State
 let currentUser = null
 let state = {
   items: [],
   categories: [],
+  categoryMeta: {},
   loans: [],
   rules: { maxLoanDurationDays: 3, maxDaysAheadForBooking: 7, maxActiveItemTypesPerUser: 3 },
   cart: [],
@@ -123,6 +125,7 @@ async function loadState() {
     const data = await api('/state')
     state.items = data.items || []
     state.categories = data.categories || []
+    state.categoryMeta = data.categoryMeta || {}
     state.loans = data.loans || []
     if (data.rules) state.rules = { ...state.rules, ...data.rules }
     if (data.cart) state.cart = data.cart
@@ -247,9 +250,9 @@ function renderCategoryChips() {
   const container = document.getElementById('category-chips')
   const cats = ['Semua', ...(currentUser.role !== 'Admin' ? ['Favorit'] : []), ...state.categories]
 
-  container.innerHTML = cats.map((c) => `
-    <button type="button" class="chip ${activeCat === c ? 'is-active' : ''}" data-cat="${c}">${c}</button>
-  `).join('')
+  container.innerHTML = cats.map((c) => c === 'Semua' || c === 'Favorit'
+    ? categoryChip(c, { plain: true, active: activeCat === c, icon: c === 'Favorit' ? 'heart' : undefined })
+    : categoryChip(c, { meta: state.categoryMeta, active: activeCat === c })).join('')
 
   container.querySelectorAll('.chip').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -263,6 +266,7 @@ function renderCategoryChips() {
 function updateCategoryChipsUI() {
   document.querySelectorAll('#category-chips .chip').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.cat === activeCat)
+    btn.setAttribute('aria-pressed', String(btn.dataset.cat === activeCat))
   })
 }
 
@@ -309,7 +313,7 @@ function renderCatalogGrid() {
           ${item.foto ? `<img src="${item.foto}" alt="${item.nama}" loading="lazy">` : renderIcon('box', { size: 36, stroke: 1.5 })}
         </div>
         <div class="item-card-body">
-          <p class="item-card-cat">${item.kategori}</p>
+          <p class="item-card-cat" style="display: flex; align-items: center; gap: 0.25rem;"><span style="color: ${categoryStyle(item.kategori, state.categoryMeta).color}; display: inline-flex;">${renderIcon(categoryStyle(item.kategori, state.categoryMeta).icon, { size: 13 })}</span>${item.kategori}</p>
           <p class="item-card-title">${item.nama}</p>
           <div class="item-card-footer">
             ${statusPill}

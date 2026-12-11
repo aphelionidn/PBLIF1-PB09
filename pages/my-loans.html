@@ -31,7 +31,6 @@
       border: 1px solid var(--c-border);
       text-align: left;
       cursor: pointer;
-      transition: background-color 150ms ease, border-color 150ms ease;
     }
     .loan-row-card:hover {
       background-color: var(--c-surface-muted);
@@ -85,6 +84,14 @@
             <p class="page-subtitle">Pantau status pengajuan booking dan riwayat peminjaman kamu.</p>
           </div>
           <div class="page-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="history-csv-btn" hidden disabled title="Unduh riwayat sebagai file Excel (CSV)" aria-label="Unduh riwayat (CSV)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              <span>CSV</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="history-print-btn" hidden disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>
+              <span>Cetak riwayat</span>
+            </button>
             <a href="catalog.html" class="btn btn-primary btn-sm">+ Pinjam Barang</a>
           </div>
         </div>
@@ -100,11 +107,8 @@
         <!-- Loans Main Layout -->
         <div class="loans-layout">
           <!-- Left: Loan Cards List -->
-          <div id="loans-list" style="display: flex; flex-direction: column; gap: 0.625rem;">
-            <!-- Skeletons -->
-            <div class="card shimmer" style="height: 76px;"></div>
-            <div class="card shimmer" style="height: 76px;"></div>
-            <div class="card shimmer" style="height: 76px;"></div>
+          <div id="loans-list" data-skeleton style="display: flex; flex-direction: column; gap: 0.625rem;">
+            <span class="sr-only">Memuat…</span><div class="card skel-card"><div class="skel-media"><span class="skel" style="width: 44px; height: 44px; border-radius: 12px;"></span><div class="skel-media-body"><span class="skel skel-line sm" style="width: 39%;"></span><span class="skel skel-line" style="width: 72%;"></span></div><span class="skel skel-pill" style="width: 76px;"></span></div></div><div class="card skel-card"><div class="skel-media"><span class="skel" style="width: 44px; height: 44px; border-radius: 12px;"></span><div class="skel-media-body"><span class="skel skel-line sm" style="width: 52%;"></span><span class="skel skel-line" style="width: 58%;"></span></div><span class="skel skel-pill" style="width: 76px;"></span></div></div><div class="card skel-card"><div class="skel-media"><span class="skel" style="width: 44px; height: 44px; border-radius: 12px;"></span><div class="skel-media-body"><span class="skel skel-line sm" style="width: 42%;"></span><span class="skel skel-line" style="width: 84%;"></span></div><span class="skel skel-pill" style="width: 76px;"></span></div></div><div class="card skel-card"><div class="skel-media"><span class="skel" style="width: 44px; height: 44px; border-radius: 12px;"></span><div class="skel-media-body"><span class="skel skel-line sm" style="width: 35%;"></span><span class="skel skel-line" style="width: 64%;"></span></div><span class="skel skel-pill" style="width: 76px;"></span></div></div>
           </div>
 
           <!-- Empty State -->
@@ -202,6 +206,48 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" id="ext-abort-btn">Batal</button>
         <button type="button" class="btn btn-primary" id="ext-submit-btn">Kirim Permintaan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pickup Confirmation Dialog -->
+  <div class="overlay-backdrop" id="pickup-dialog-backdrop" style="display: none;">
+    <div class="modal-dialog" style="max-width: 480px;" role="dialog" aria-modal="true" aria-labelledby="pickup-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="pickup-title">Konfirmasi Pengambilan</h2>
+        <button type="button" class="icon-btn icon-btn-sm" id="close-pickup-dialog-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
+        <p style="font-size: 0.875rem; color: var(--c-ink-2); line-height: 1.5;">
+          Foto barang <strong style="color: var(--c-ink);" id="pickup-loan-code">-</strong> saat kamu menerimanya. Pastikan semua barang terlihat jelas. Foto ini menjadi bukti kondisi awal.
+        </p>
+
+        <div class="proof-drop" id="pickup-empty">
+          <div class="proof-drop-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></div>
+          <button type="button" class="btn btn-primary btn-block" data-pick="pickup-camera-input">Ambil Foto</button>
+          <button type="button" class="btn btn-secondary btn-block" data-pick="pickup-gallery-input">Pilih dari Galeri</button>
+          <span class="proof-hint">JPG, JPEG, atau PNG</span>
+        </div>
+        <input type="file" id="pickup-camera-input" class="sr-only" accept="image/jpeg,image/png,.jpg,.jpeg,.png" capture="environment">
+        <input type="file" id="pickup-gallery-input" class="sr-only" accept="image/jpeg,image/png,.jpg,.jpeg,.png">
+
+        <figure class="proof-preview" id="pickup-preview" hidden>
+          <img id="pickup-preview-img" alt="Pratinjau foto bukti pengambilan">
+          <figcaption>
+            <span id="pickup-preview-meta">-</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-pick="pickup-camera-input">Ambil ulang</button>
+          </figcaption>
+        </figure>
+
+        <div class="field">
+          <label class="field-label" for="pickup-note">Catatan (opsional)</label>
+          <textarea id="pickup-note" class="textarea" rows="2" maxlength="300" placeholder="Contoh: Tas kamera sedikit lecet di sisi kiri"></textarea>
+        </div>
+        <span class="field-error" id="pickup-error" role="alert" style="display: none;"></span>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="pickup-abort-btn">Batal</button>
+        <button type="button" class="btn btn-primary" id="pickup-submit-btn" disabled>Konfirmasi Diambil</button>
       </div>
     </div>
   </div>

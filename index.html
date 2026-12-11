@@ -9,10 +9,9 @@
     (function() {
       try {
         var user = JSON.parse(localStorage.getItem('pinjamin.user') || 'null');
-        var token = localStorage.getItem('pinjamin.token');
-        if (user && token) {
+        if (user) {
           if (user.role === 'Admin') {
-            window.location.replace('admin/items.html');
+            window.location.replace('admin/dashboard.html');
           } else {
             window.location.replace('pages/catalog.html');
           }

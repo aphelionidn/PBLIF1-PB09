@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# No package dependencies (vanilla HTML/CSS/JS + PHP). Only verify PHP is available.
+PATH="$HOME/.local/bin:$PATH" php -v >/dev/null

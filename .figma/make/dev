@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Serve the static pages and api/index.php with PHP's built-in server.
+export PATH="$HOME/.local/bin:$PATH"
+exec php -S "0.0.0.0:${PORT}" -t .

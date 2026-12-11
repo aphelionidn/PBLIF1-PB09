@@ -180,7 +180,8 @@ html.dark[data-wall='plain'], :root.dark[data-wall='plain'] {
 /* Custom / Solid / Gradient wallpapers */
 :root[data-wall='custom'],
 :root[data-wall='solid'],
-:root[data-wall='gradient'] {
+:root[data-wall='gradient'],
+:root[data-wall='image'] {
   --logo-a: var(--wall-a, #0A84FF);
   --logo-b: var(--wall-b, #8E7CFF);
 }
@@ -270,60 +271,16 @@ html.performance-mode *::before,
 html.performance-mode *::after {
   animation: none !important;
   scroll-behavior: auto !important;
-  transition: none !important;
 }
 html.performance-mode .mesh i { display: none !important; }
 html.performance-mode .mesh-photo { filter: none !important; }
-html.performance-mode .anim-draw { stroke-dashoffset: 0 !important; }
 
 /* ==========================================================================
-   Keyframes & Animations
+   Animasi
+   Tidak ada animasi masuk/transisi halaman: semua tampilan muncul instan.
+   Yang tersisa hanya indikator loading (shimmer skeleton & spinner).
    ========================================================================== */
 @keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes drift {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(6vw, 4vh) scale(1.08); }
-  100% { transform: translate(-4vw, 8vh) scale(0.95); }
-}
-@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes drawerIn { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes popIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slideIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes bounce { 0% { transform: scale(1); } 40% { transform: scale(1.22) translateY(-2px); } 70% { transform: scale(.94); } 100% { transform: scale(1); } }
-@keyframes badgePop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes ring { from { transform: scale(.6); opacity: .7; } to { transform: scale(1.6); opacity: 0; } }
-@keyframes nudge { 0% { transform: translateY(0); } 40% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
-@keyframes fadeOut { to { opacity: 0; } }
-@keyframes sheetDown { to { transform: translateY(100%); } }
-@keyframes drawerOut { to { transform: translateX(100%); } }
-@keyframes popOut { to { opacity: 0; transform: scale(.96); } }
 
-.anim-sheet { animation: sheetUp 260ms cubic-bezier(.2,.8,.2,1); }
-.anim-drawer { animation: drawerIn 280ms cubic-bezier(.2,.8,.2,1); }
-.anim-pop { animation: popIn 200ms ease-out; }
-.anim-fade { animation: fadeIn 180ms ease-out; }
-.anim-slide { animation: slideIn 220ms ease-out; }
-.anim-page { animation: pageIn 240ms ease-out; }
-.anim-rise { animation: rise 320ms cubic-bezier(.2,.8,.2,1) both; }
-.anim-bounce { animation: bounce 380ms ease-out; }
-.anim-badge { animation: badgePop 320ms ease-out; }
-.anim-draw { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw 500ms 150ms ease-out forwards; }
-.anim-ring { animation: ring 900ms ease-out infinite; }
-.anim-nudge { animation: nudge 320ms cubic-bezier(.3,1.4,.5,1); }
-
-.closing { animation: fadeOut 220ms ease-in forwards; pointer-events: none; }
-.closing .anim-sheet { animation: sheetDown 220ms cubic-bezier(.4,0,1,1) forwards; }
-.closing .anim-drawer { animation: drawerOut 220ms cubic-bezier(.4,0,1,1) forwards; }
-.closing .anim-pop { animation: popOut 180ms ease-in forwards; }
-
-@media (prefers-reduced-motion: reduce) {
-  .anim-sheet, .anim-drawer, .anim-pop, .anim-fade, .anim-slide, .anim-page,
-  .anim-rise, .anim-bounce, .anim-badge, .anim-ring, .anim-nudge, .closing, .closing * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
+/* Toast yang sedang ditutup tidak boleh menangkap klik. */
+.closing { pointer-events: none; }

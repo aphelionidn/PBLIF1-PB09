@@ -3,4 +3,9 @@ Thumbs.db
 node_modules/
 *.log
 .vercel
-.figma
+
+# Data runtime PHP: foto unggahan & file sesi (folder dibuat otomatis oleh API)
+uploads/*
+!uploads/.htaccess
+storage/*
+!storage/.htaccess

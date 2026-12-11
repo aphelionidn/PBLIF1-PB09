@@ -1,12 +1,11 @@
 import { url, isLoginPage } from './routes.js'
 /**
  * Pinjam.in - API Client & Core Domain Helpers
- * Strictly consumes the Supabase Edge Function REST API endpoints.
+ * Calls the PHP REST API (api/index.php) with the PHP session cookie.
  */
 
-export const PROJECT_ID = 'uljsqrakyulxkhbyvdps'
-export const PUBLIC_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVsanNxcmFreXVseGtoYnl2ZHBzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMjA0MTcsImV4cCI6MjEwNjU5NjQxN30.-NbvlEjViHqshbXwJluarNnxYODKZO7dglTtNnV5ITE'
-export const BASE_URL = `https://${PROJECT_ID}.supabase.co/functions/v1/make-server-5a56c1fa`
+/** Front controller of the PHP API; endpoints are passed as ?r=/path. */
+export const API_URL = url('api')
 
 export const pad = (n) => String(n).padStart(2, '0')
 export const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -83,37 +82,37 @@ export function showToast(message, tone = 'success') {
   container.appendChild(toast)
 
   setTimeout(() => {
-    toast.classList.add('closing')
-    setTimeout(() => toast.remove(), 250)
+    toast.remove()
   }, 2800)
 }
 
 /**
  * REST API Client
  */
-export async function api(path, opts = {}) {
-  let token = localStorage.getItem('pinjamin.token')
-  if (!token) {
-    try {
-      const sess = JSON.parse(localStorage.getItem('pinjamin.session') || '{}')
-      token = sess.access_token
-    } catch {
-      // ignore
-    }
-  }
+/**
+ * Resolves immediately, or — while the page is being prerendered in the background —
+ * once the user actually opens it. Keeps prerendered pages from hitting the API early.
+ */
+export const whenActivated = () =>
+  document.prerendering
+    ? new Promise((resolve) => document.addEventListener('prerenderingchange', resolve, { once: true }))
+    : Promise.resolve()
 
-  const authHeader = `Bearer ${token || PUBLIC_ANON_KEY}`
+export async function api(path, opts = {}) {
+  await whenActivated()
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 12000)
 
   let res
   try {
-    res = await fetch(BASE_URL + path, {
+    res = await fetch(`${API_URL}?r=${encodeURIComponent(path)}`, {
       method: opts.method || (opts.body ? 'POST' : 'GET'),
       headers: {
         'Content-Type': 'application/json',
-        Authorization: authHeader,
+        // Required by the server for every write request (simple CSRF guard).
+        'X-Requested-With': 'XMLHttpRequest',
       },
+      credentials: 'same-origin',
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: controller.signal,
     })
@@ -130,9 +129,7 @@ export async function api(path, opts = {}) {
 
   if (!res.ok) {
     if (res.status === 401) {
-      localStorage.removeItem('pinjamin.token')
       localStorage.removeItem('pinjamin.user')
-      localStorage.removeItem('pinjamin.session')
       // Redirect to login if unauthorized and not already on login page
       if (!isLoginPage()) {
         window.location.href = url('login')

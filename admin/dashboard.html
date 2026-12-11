@@ -30,7 +30,6 @@
       border: 1px solid var(--c-border);
       text-decoration: none;
       color: inherit;
-      transition: all 150ms ease;
     }
     .kpi-card:hover {
       transform: translateY(-2px);
@@ -78,7 +77,6 @@
       max-width: 44px;
       background: color-mix(in srgb, var(--c-primary) 35%, transparent);
       border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;
-      transition: height 300ms ease, background 150ms ease;
     }
     .chart-bar.is-current {
       background: var(--c-primary);
@@ -112,12 +110,12 @@
         </div>
 
         <!-- KPI Cards Grid -->
-        <div class="kpi-grid">
+        <div class="kpi-grid" data-skeleton>
           <a href="returns.html" class="kpi-card">
             <div class="kpi-icon-box" style="background: var(--c-tint-blue); color: var(--c-primary-pressed);">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg>
             </div>
-            <div class="kpi-value" id="kpi-active">0</div>
+            <div class="kpi-value" id="kpi-active"><span class="skel"></span></div>
             <div class="kpi-label">Peminjaman Aktif</div>
           </a>
 
@@ -125,7 +123,7 @@
             <div class="kpi-icon-box" style="background: var(--c-tint-orange); color: var(--c-warning);">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></svg>
             </div>
-            <div class="kpi-value" id="kpi-pending">0</div>
+            <div class="kpi-value" id="kpi-pending"><span class="skel"></span></div>
             <div class="kpi-label">Menunggu Persetujuan</div>
           </a>
 
@@ -133,7 +131,7 @@
             <div class="kpi-icon-box" style="background: var(--c-tint-red); color: var(--c-danger);">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></svg>
             </div>
-            <div class="kpi-value" id="kpi-overdue">0</div>
+            <div class="kpi-value" id="kpi-overdue"><span class="skel"></span></div>
             <div class="kpi-label">Terlambat</div>
           </a>
 
@@ -141,7 +139,7 @@
             <div class="kpi-icon-box" style="background: var(--c-tint-green); color: var(--c-success);">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
             </div>
-            <div class="kpi-value" id="kpi-total-items">0</div>
+            <div class="kpi-value" id="kpi-total-items"><span class="skel"></span></div>
             <div class="kpi-label" id="kpi-total-sub">Total Barang</div>
           </a>
         </div>
@@ -154,14 +152,14 @@
               <h2 style="font-size: 1.125rem; font-weight: 600; color: var(--c-ink);">Peminjaman per Minggu</h2>
               <span style="font-size: 0.8125rem; color: var(--c-ink-2);">8 minggu terakhir</span>
             </div>
-            <div class="chart-box" id="weekly-chart"></div>
+            <div class="chart-box" id="weekly-chart" data-skeleton><div class="chart-bar-group"><span class="skel" style="width: 100%; height: 42%; border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;"></span><span class="skel skel-line sm" style="width: 24px;"></span></div><div class="chart-bar-group"><span class="skel" style="width: 100%; height: 64%; border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;"></span><span class="skel skel-line sm" style="width: 24px;"></span></div><div class="chart-bar-group"><span class="skel" style="width: 100%; height: 38%; border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;"></span><span class="skel skel-line sm" style="width: 24px;"></span></div><div class="chart-bar-group"><span class="skel" style="width: 100%; height: 76%; border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;"></span><span class="skel skel-line sm" style="width: 24px;"></span></div><div class="chart-bar-group"><span class="skel" style="width: 100%; height: 55%; border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;"></span><span class="skel skel-line sm" style="width: 24px;"></span></div><div class="chart-bar-group"><span class="skel" style="width: 100%; height: 88%; border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;"></span><span class="skel skel-line sm" style="width: 24px;"></span></div><div class="chart-bar-group"><span class="skel" style="width: 100%; height: 47%; border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;"></span><span class="skel skel-line sm" style="width: 24px;"></span></div><div class="chart-bar-group"><span class="skel" style="width: 100%; height: 70%; border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;"></span><span class="skel skel-line sm" style="width: 24px;"></span></div></div>
           </div>
 
           <!-- Top Borrowed Items -->
           <div class="card" style="padding: 1.5rem;">
             <h2 style="font-size: 1.125rem; font-weight: 600; color: var(--c-ink); margin-bottom: 1rem;">Paling Sering Dipinjam</h2>
-            <div id="top-items-container">
-              <p style="font-size: 0.875rem; color: var(--c-ink-2);">Memuat data…</p>
+            <div id="top-items-container" data-skeleton>
+              <div class="skel-media" style="margin-bottom: 0.875rem;"><span class="skel" style="width: 32px; height: 32px; border-radius: var(--radius-sm);"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 72%;"></span><span class="skel" style="width: 100%; height: 6px; border-radius: var(--radius-full);"></span></div><span class="skel skel-line sm" style="width: 20px;"></span></div><div class="skel-media" style="margin-bottom: 0.875rem;"><span class="skel" style="width: 32px; height: 32px; border-radius: var(--radius-sm);"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 58%;"></span><span class="skel" style="width: 86%; height: 6px; border-radius: var(--radius-full);"></span></div><span class="skel skel-line sm" style="width: 20px;"></span></div><div class="skel-media" style="margin-bottom: 0.875rem;"><span class="skel" style="width: 32px; height: 32px; border-radius: var(--radius-sm);"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 84%;"></span><span class="skel" style="width: 72%; height: 6px; border-radius: var(--radius-full);"></span></div><span class="skel skel-line sm" style="width: 20px;"></span></div><div class="skel-media" style="margin-bottom: 0.875rem;"><span class="skel" style="width: 32px; height: 32px; border-radius: var(--radius-sm);"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 64%;"></span><span class="skel" style="width: 58%; height: 6px; border-radius: var(--radius-full);"></span></div><span class="skel skel-line sm" style="width: 20px;"></span></div><div class="skel-media" style="margin-bottom: 0.875rem;"><span class="skel" style="width: 32px; height: 32px; border-radius: var(--radius-sm);"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 50%;"></span><span class="skel" style="width: 44%; height: 6px; border-radius: var(--radius-full);"></span></div><span class="skel skel-line sm" style="width: 20px;"></span></div>
             </div>
           </div>
         </div>
@@ -172,8 +170,8 @@
             <h2 style="font-size: 1.125rem; font-weight: 600; color: var(--c-ink);">Pengajuan Terbaru</h2>
             <a href="../pages/queue.html" class="btn btn-ghost btn-sm">Lihat Semua</a>
           </div>
-          <div id="pending-loans-container">
-            <p style="font-size: 0.875rem; color: var(--c-ink-2);">Memuat pengajuan…</p>
+          <div id="pending-loans-container" data-skeleton style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div class="card skel-card"><div class="skel-media"><div class="skel-media-body"><span class="skel skel-line" style="width: 72%;"></span><span class="skel skel-line sm" style="width: 52%;"></span></div><span class="skel skel-pill" style="width: 78px;"></span></div></div><div class="card skel-card"><div class="skel-media"><div class="skel-media-body"><span class="skel skel-line" style="width: 58%;"></span><span class="skel skel-line sm" style="width: 38%;"></span></div><span class="skel skel-pill" style="width: 78px;"></span></div></div><div class="card skel-card"><div class="skel-media"><div class="skel-media-body"><span class="skel skel-line" style="width: 84%;"></span><span class="skel skel-line sm" style="width: 66%;"></span></div><span class="skel skel-pill" style="width: 78px;"></span></div></div>
           </div>
         </div>
 

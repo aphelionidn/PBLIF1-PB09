@@ -44,6 +44,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   })
 
   await loadNotifications()
+
+  // Pick up new notifications without a page reload (paused while the tab is hidden).
+  setInterval(() => {
+    if (!document.hidden) loadNotifications()
+  }, 8000)
 })
 
 async function loadNotifications() {

@@ -4,8 +4,8 @@
  *   <script src="../assets/js/core/guard.js" data-roles="Admin"></script>
  *
  * Runs before the page paints: no session → login, wrong role → that role's home.
- * This only controls what the browser shows; the backend's role checks (401/403)
- * are what actually protect data.
+ * It reads the cached profile (`pinjamin.user`); the real session is the HttpOnly PHP
+ * cookie, checked by the API on every request (401/403) — that is what protects data.
  */
 ;(function () {
   var script = document.currentScript
@@ -19,14 +19,13 @@
   } catch (e) {
     user = null
   }
-  var token = localStorage.getItem('pinjamin.token')
 
   function go(path) {
     document.documentElement.style.visibility = 'hidden'
     window.location.replace(new URL(path, root).href)
   }
 
-  if (!user || !token) {
+  if (!user) {
     go('auth/login.html')
   } else if (roles.length && roles.indexOf(user.role) === -1) {
     go(user.role === 'Admin' ? 'admin/dashboard.html' : 'pages/catalog.html')

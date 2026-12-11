@@ -20,7 +20,6 @@
       width: 100%;
       text-align: left;
       cursor: pointer;
-      transition: background 150ms ease;
       position: relative;
     }
     .notif-item:last-child {
@@ -69,7 +68,7 @@
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
             <div>
               <h1 class="page-title">Notifikasi</h1>
-              <p class="page-subtitle" id="notif-subtitle">Memuat notifikasi…</p>
+              <p class="page-subtitle" id="notif-subtitle"><span class="skel skel-line" style="width: 180px;"></span></p>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="mark-all-btn" disabled>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
@@ -84,11 +83,8 @@
           </div>
 
           <!-- Notification List Card -->
-          <div class="card" id="notif-card" style="padding: 0; overflow: hidden; margin-bottom: 1.5rem;">
-            <div id="notif-loading" style="padding: 3rem 1.5rem; text-align: center; color: var(--c-ink-2);">
-              <div class="spinner" style="margin: 0 auto 0.75rem auto;"></div>
-              <p>Memuat daftar notifikasi…</p>
-            </div>
+          <div class="card" id="notif-card" data-skeleton style="padding: 0; overflow: hidden; margin-bottom: 1.5rem;">
+            <div id="notif-loading"><span class="sr-only">Memuat…</span><div class="skel-list-row"><span class="skel skel-circle" style="width: 36px; height: 36px;"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 72%;"></span><span class="skel skel-line sm" style="width: 56%;"></span></div><span class="skel skel-line sm" style="width: 44px;"></span></div><div class="skel-list-row"><span class="skel skel-circle" style="width: 36px; height: 36px;"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 58%;"></span><span class="skel skel-line sm" style="width: 42%;"></span></div><span class="skel skel-line sm" style="width: 44px;"></span></div><div class="skel-list-row"><span class="skel skel-circle" style="width: 36px; height: 36px;"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 84%;"></span><span class="skel skel-line sm" style="width: 70%;"></span></div><span class="skel skel-line sm" style="width: 44px;"></span></div><div class="skel-list-row"><span class="skel skel-circle" style="width: 36px; height: 36px;"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 64%;"></span><span class="skel skel-line sm" style="width: 60%;"></span></div><span class="skel skel-line sm" style="width: 44px;"></span></div><div class="skel-list-row"><span class="skel skel-circle" style="width: 36px; height: 36px;"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 50%;"></span><span class="skel skel-line sm" style="width: 46%;"></span></div><span class="skel skel-line sm" style="width: 44px;"></span></div><div class="skel-list-row"><span class="skel skel-circle" style="width: 36px; height: 36px;"></span><div class="skel-media-body"><span class="skel skel-line" style="width: 78%;"></span><span class="skel skel-line sm" style="width: 64%;"></span></div><span class="skel skel-line sm" style="width: 44px;"></span></div></div>
             <div id="notif-empty" style="display: none; padding: 4rem 1.5rem; text-align: center;">
               <div class="brand-icon-box" style="margin: 0 auto 1rem auto; width: 48px; height: 48px; color: var(--c-ink-2);">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0"/></svg>

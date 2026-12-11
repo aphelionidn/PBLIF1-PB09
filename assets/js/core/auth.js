@@ -6,6 +6,8 @@
 import { api, showToast } from './api.js'
 import { renderIcon } from './icons.js'
 import { url, homeFor } from './routes.js'
+import './skeleton.js'
+import { preloadPages } from './preload.js'
 
 export const Auth = {
   getUser() {
@@ -22,12 +24,13 @@ export const Auth = {
     }
   },
 
-  getToken() {
-    return localStorage.getItem('pinjamin.token') || null
-  },
-
+  /**
+   * The real session is an HttpOnly PHP cookie; `pinjamin.user` is only a cached profile
+   * for rendering. If the cookie has expired the first API call returns 401 and api.js
+   * clears the cache and sends the user to the login page.
+   */
   isAuthenticated() {
-    return !!(this.getUser() && this.getToken())
+    return !!this.getUser()
   },
 
   /**
@@ -38,9 +41,8 @@ export const Auth = {
    */
   requireAuth({ roles = [] } = {}) {
     const user = this.getUser()
-    const token = this.getToken()
 
-    if (!user || !token) {
+    if (!user) {
       window.location.replace(url('login'))
       return null
     }
@@ -64,9 +66,7 @@ export const Auth = {
     try {
       await api('/auth/logout', { method: 'POST' }).catch(() => {})
     } finally {
-      localStorage.removeItem('pinjamin.token')
       localStorage.removeItem('pinjamin.user')
-      localStorage.removeItem('pinjamin.session')
       localStorage.removeItem('pinjamin.state')
       window.location.replace(url('login'))
     }
@@ -116,6 +116,7 @@ export const Auth = {
         { id: 'tolong', label: 'Tolong.in', short: 'Tolong', href: url('tolong'), icon: 'mail', badgeKey: 'chats' },
         { id: 'admin-calendar', label: 'Kalender', short: 'Kalender', href: url('adminCalendar'), icon: 'calendar' },
         { id: 'admin-activity', label: 'Aktivitas', short: 'Aktivitas', href: url('adminActivity'), icon: 'clock' },
+        { id: 'admin-reports', label: 'Laporan', short: 'Laporan', href: url('adminReports'), icon: 'report' },
         { id: 'admin-notifs', label: 'Kirim Notifikasi', short: 'Kirim Notif', href: url('adminNotifs'), icon: 'sparkle' },
         { id: 'admin-rules', label: 'Aturan', short: 'Aturan', href: url('adminRules'), icon: 'sliders' },
         { id: 'catalog', label: 'Beranda (Katalog)', short: 'Beranda', href: url('catalog'), icon: 'home' },
@@ -137,6 +138,7 @@ export const Auth = {
       'admin-users': 'Kelola Pengguna',
       'admin-calendar': 'Kalender Ketersediaan',
       'admin-activity': 'Aktivitas Sistem',
+      'admin-reports': 'Laporan Peminjaman',
       'admin-notifs': 'Kirim Notifikasi',
       'admin-rules': 'Pengaturan Aturan',
     }
@@ -296,6 +298,12 @@ export const Auth = {
       `
     }
 
+    // Preload the other pages so switching is instant
+    preloadPages(
+      [...primaryNav.map((n) => n.href), url('profile'), url('notifications')],
+      extraNav.map((n) => n.href),
+    )
+
     // Toggle sidebar collapse
     const sidebarToggle = document.getElementById('sidebar-toggle')
     if (sidebarToggle) {
@@ -336,6 +344,12 @@ export const Auth = {
 
     // Sync badges from state
     this.syncBadges()
+    // Keep unread badges fresh while the tab is visible (no realtime channel with PHP).
+    if (!this._badgeTimer) {
+      this._badgeTimer = setInterval(() => {
+        if (!document.hidden) this.syncBadges()
+      }, 10000)
+    }
   },
 
   /**

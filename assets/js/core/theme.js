@@ -47,8 +47,91 @@
     }
   }
 
+
+  /* ---------- Accent helpers ---------- */
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''))
+    if (!m) return null
+    const v = parseInt(m[1], 16)
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+  }
+  const toHex = (r, g, b) => '#' + [r, g, b].map((c) => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, '0')).join('').toUpperCase()
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255
+    const max = Math.max(r, g, b)
+    const min = Math.min(r, g, b)
+    const l = (max + min) / 2
+    if (max === min) return [0, 0, l]
+    const d = max - min
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+    let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+    return [h * 60, s, l]
+  }
+
+  function hslToHex(h, s, l) {
+    const k = (n) => (n + h / 30) % 12
+    const a = s * Math.min(l, 1 - l)
+    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))
+    return toHex(f(0) * 255, f(8) * 255, f(4) * 255)
+  }
+
+  /**
+   * Turn any background color into a usable UI accent: keeps the hue, but clamps
+   * saturation/lightness so buttons stay readable with white text in both modes.
+   */
+  function normalizeAccent(hex) {
+    const rgb = hexToRgb(hex)
+    if (!rgb) return null
+    const [h, s, l] = rgbToHsl(...rgb)
+    if (s < 0.08) return hslToHex(h, 0.04, Math.min(0.5, Math.max(0.36, l))) // near-gray stays neutral
+    return hslToHex(h, Math.max(0.45, Math.min(0.9, s)), Math.min(0.56, Math.max(0.4, l)))
+  }
+
+  /** Dominant vivid colors of an image → { accent, accent2 }. */
+  function extractAccent(src) {
+    return new Promise((resolve) => {
+      const img = new Image()
+      img.onerror = () => resolve(null)
+      img.onload = () => {
+        try {
+          const N = 40
+          const c = document.createElement('canvas')
+          c.width = N
+          c.height = N
+          const ctx = c.getContext('2d', { willReadFrequently: true })
+          ctx.drawImage(img, 0, 0, N, N)
+          const px = ctx.getImageData(0, 0, N, N).data
+          const bins = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }))
+          for (let i = 0; i < px.length; i += 4) {
+            const [h, s, l] = rgbToHsl(px[i], px[i + 1], px[i + 2])
+            if (s < 0.18 || l < 0.12 || l > 0.9) continue
+            const w = s * (1 - Math.abs(l - 0.5) * 1.3)
+            const bin = bins[Math.floor(h / 30) % 12]
+            bin.w += w
+            bin.r += px[i] * w
+            bin.g += px[i + 1] * w
+            bin.b += px[i + 2] * w
+          }
+          const ranked = bins.filter((b) => b.w > 0).sort((a, b) => b.w - a.w)
+          if (!ranked.length || ranked[0].w < 4) return resolve({ accent: '#636366', accent2: '#8E8E93' })
+          const avg = (b) => toHex(b.r / b.w, b.g / b.w, b.b / b.w)
+          const accent = normalizeAccent(avg(ranked[0]))
+          const accent2 = normalizeAccent(ranked[1] && ranked[1].w > ranked[0].w * 0.2 ? avg(ranked[1]) : accent)
+          resolve({ accent, accent2 })
+        } catch {
+          resolve(null)
+        }
+      }
+      img.src = src
+    })
+  }
+  let accentJob = null
+
   const Theme = {
     PRESETS,
+    normalizeAccent,
+    extractAccent,
 
     init() {
       this.updateTOD()
@@ -186,7 +269,7 @@
         URL.revokeObjectURL(imageObjectUrl)
         imageObjectUrl = null
       }
-      this.setWallpaper({ id: 'image' })
+      this.setWallpaper({ id: 'image', accent: null, accent2: null })
       return true
     },
 
@@ -222,8 +305,9 @@
         const a = w.color || DEFAULT_WALL.color
         const b = w.id === 'solid' ? a : (w.color2 || DEFAULT_WALL.color2)
         el.style.setProperty('--wall-bg', w.id === 'solid' ? a : `linear-gradient(135deg, ${a}, ${b})`)
-        el.style.setProperty('--wall-a', a)
-        el.style.setProperty('--wall-b', b)
+        // The background uses the raw colors; the UI accent uses a readable version.
+        el.style.setProperty('--wall-a', normalizeAccent(a) || a)
+        el.style.setProperty('--wall-b', normalizeAccent(b) || b)
         el.dataset.wallTone = (luminance(a) + luminance(b)) / 2 < 0.35 ? 'dark' : 'light'
       } else if (w.id === 'image') {
         const data = this.getWallpaperImage()
@@ -231,6 +315,16 @@
         const url = imageObjectUrl || data
         el.style.setProperty('--wall-bg', `url("${url}") center / cover no-repeat`)
         el.dataset.wallTone = w.tone === 'dark' ? 'dark' : 'light'
+        if (w.accent) {
+          el.style.setProperty('--wall-a', w.accent)
+          el.style.setProperty('--wall-b', w.accent2 || w.accent)
+        } else if (url && !accentJob) {
+          // Photos picked before accent detection existed (or just uploaded): derive it once.
+          accentJob = extractAccent(url).then((res) => {
+            accentJob = null
+            if (res && this.getWallpaper().id === 'image') this.setWallpaper(res)
+          })
+        }
       }
     },
 

@@ -41,7 +41,6 @@
       place-items: center;
       cursor: pointer;
       color: var(--c-ink);
-      transition: all 150ms ease;
     }
     .step-btn:hover:not(:disabled) {
       background: color-mix(in srgb, var(--c-primary) 10%, var(--c-surface));
@@ -86,7 +85,7 @@
           
           <!-- Rules Stepper Card -->
           <div class="card" style="padding: 0; overflow: hidden;">
-            <div id="rules-list"></div>
+            <div id="rules-list" data-skeleton><span class="sr-only">Memuat…</span><div class="skel-list-row" style="padding: 1.125rem 1.5rem;"><div class="skel-media-body"><span class="skel skel-line" style="width: 54%;"></span><span class="skel skel-line sm" style="width: 84%;"></span></div><span class="skel" style="width: 120px; height: 40px; border-radius: var(--radius-md);"></span></div><div class="skel-list-row" style="padding: 1.125rem 1.5rem;"><div class="skel-media-body"><span class="skel skel-line" style="width: 40%;"></span><span class="skel skel-line sm" style="width: 64%;"></span></div><span class="skel" style="width: 120px; height: 40px; border-radius: var(--radius-md);"></span></div><div class="skel-list-row" style="padding: 1.125rem 1.5rem;"><div class="skel-media-body"><span class="skel skel-line" style="width: 66%;"></span><span class="skel skel-line sm" style="width: 50%;"></span></div><span class="skel" style="width: 120px; height: 40px; border-radius: var(--radius-md);"></span></div><div class="skel-list-row" style="padding: 1.125rem 1.5rem;"><div class="skel-media-body"><span class="skel skel-line" style="width: 46%;"></span><span class="skel skel-line sm" style="width: 78%;"></span></div><span class="skel" style="width: 120px; height: 40px; border-radius: var(--radius-md);"></span></div><div class="skel-list-row" style="padding: 1.125rem 1.5rem;"><div class="skel-media-body"><span class="skel skel-line" style="width: 32%;"></span><span class="skel skel-line sm" style="width: 68%;"></span></div><span class="skel" style="width: 120px; height: 40px; border-radius: var(--radius-md);"></span></div></div>
 
             <div style="padding: 1.25rem 1.5rem; background: var(--c-surface-muted); border-top: 1px solid var(--c-border); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
               <div style="display: flex; gap: 0.5rem;">
@@ -110,8 +109,7 @@
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
                 <span>Pratinjau untuk Pengguna</span>
               </h3>
-              <ul id="rules-preview-list" style="margin: 0; padding-left: 1.25rem; font-size: 0.8125rem; color: var(--c-ink-2); line-height: 1.6; display: flex; flex-direction: column; gap: 0.5rem;">
-              </ul>
+              <ul id="rules-preview-list" data-skeleton style="margin: 0; padding-left: 1.25rem; font-size: 0.8125rem; color: var(--c-ink-2); line-height: 1.6; display: flex; flex-direction: column; gap: 0.5rem;"><li style="list-style: none;"><span class="skel skel-line sm" style="width: 82%;"></span></li><li style="list-style: none;"><span class="skel skel-line sm" style="width: 64%;"></span></li><li style="list-style: none;"><span class="skel skel-line sm" style="width: 74%;"></span></li><li style="list-style: none;"><span class="skel skel-line sm" style="width: 56%;"></span></li></ul>
             </div>
 
             <div class="card" style="padding: 1.25rem; font-size: 0.8125rem; color: var(--c-ink-2); line-height: 1.5;">

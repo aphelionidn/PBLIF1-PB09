@@ -6,6 +6,7 @@
 import { api, isCampusEmail, showToast, toList } from '../core/api.js'
 import { Auth } from '../core/auth.js'
 import { renderIcon } from '../core/icons.js'
+import { showSkeleton, skList } from '../core/skeleton.js'
 
 let allUsers = []
 let currentRoleFilter = 'Semua'
@@ -278,7 +279,7 @@ async function openUserDetail(userId) {
   document.getElementById('drawer-avatar').innerHTML = u.foto ? `<img src="${u.foto}" alt="${u.nama}">` : initials
 
   const logsContainer = document.getElementById('drawer-logs')
-  logsContainer.innerHTML = '<p style="font-size: 0.875rem; color: var(--c-ink-2);">Memuat riwayat…</p>'
+  showSkeleton(logsContainer, skList('broadcast', 3))
 
   drawer.classList.add('is-open')
 

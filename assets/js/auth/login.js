@@ -10,8 +10,7 @@ import { url, homeFor } from '../core/routes.js'
 document.addEventListener('DOMContentLoaded', () => {
   // If already logged in, redirect based on role
   const existingUser = localStorage.getItem('pinjamin.user')
-  const existingToken = localStorage.getItem('pinjamin.token')
-  if (existingUser && existingToken) {
+  if (existingUser) {
     try {
       const u = JSON.parse(existingUser)
       window.location.href = homeFor(u.role)
@@ -99,9 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
         body: { id, password },
       })
 
-      if (res && res.user && res.session) {
-        localStorage.setItem('pinjamin.token', res.session.access_token)
-        localStorage.setItem('pinjamin.session', JSON.stringify(res.session))
+      // The session itself is an HttpOnly cookie set by the server; only the profile is cached.
+      if (res && res.user) {
         localStorage.setItem('pinjamin.user', JSON.stringify(res.user))
 
         showToast(`Selamat datang, ${res.user.nama}!`, 'success')

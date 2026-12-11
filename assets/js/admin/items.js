@@ -6,11 +6,13 @@
 import { api, showToast } from '../core/api.js'
 import { Auth } from '../core/auth.js'
 import { renderIcon } from '../core/icons.js'
+import { CATEGORY_ICONS, CATEGORY_COLORS, categoryStyle, categoryChip, categoryBadge } from '../core/categories.js'
 
 let currentUser = null
 let state = {
   items: [],
   categories: [],
+  categoryMeta: {},
 }
 
 let activeCat = 'Semua'
@@ -67,6 +69,7 @@ async function loadData() {
     const data = await api('/state')
     state.items = data.items || []
     state.categories = data.categories || []
+    state.categoryMeta = data.categoryMeta || {}
 
     document.getElementById('items-stat-subtitle').textContent =
       `${state.items.length} jenis barang · ${state.categories.length} kategori`
@@ -85,9 +88,9 @@ function renderCategoryChips() {
   const container = document.getElementById('admin-category-chips')
   const cats = ['Semua', ...state.categories]
 
-  container.innerHTML = cats.map((c) => `
-    <button type="button" class="chip ${activeCat === c ? 'is-active' : ''}" data-cat="${c}">${c}</button>
-  `).join('')
+  container.innerHTML = cats.map((c) => c === 'Semua'
+    ? categoryChip(c, { plain: true, active: activeCat === c })
+    : categoryChip(c, { meta: state.categoryMeta, active: activeCat === c })).join('')
 
   container.querySelectorAll('.chip').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -393,6 +396,7 @@ async function executeDeleteItem() {
 // Manage Categories Modal
 // -----------------------------------------------------------------------------
 function openCatsModal() {
+  editingCat = null
   renderCatsList()
   document.getElementById('new-cat-input').value = ''
   document.getElementById('new-cat-error').style.display = 'none'
@@ -403,22 +407,78 @@ function closeCatsModal() {
   document.getElementById('cats-modal-backdrop').style.display = 'none'
 }
 
+let editingCat = null
+
+const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
 function renderCatsList() {
   const container = document.getElementById('cats-list-container')
-  container.innerHTML = state.categories.map((c) => {
-    const count = state.items.filter((i) => i.kategori === c).length
+  container.innerHTML = state.categories.map((c, i) => {
+    const count = state.items.filter((it) => it.kategori === c).length
+    const st = categoryStyle(c, state.categoryMeta)
+    const open = editingCat === c
     return `
-      <div class="glass card" style="display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem;">
-        <span style="font-weight: 600; font-size: 0.9375rem;">${c}</span>
-        <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <span style="font-size: 0.75rem; color: var(--c-ink-2);">${count} barang</span>
-          <button type="button" class="icon-btn icon-btn-sm" style="color: var(--c-danger);" onclick="window.deleteCategory('${c}')" title="Hapus kategori">
+      <div class="glass card" style="display: flex; flex-direction: column; gap: 0.625rem; padding: 0.5rem 0.75rem;">
+        <div style="display: flex; align-items: center; gap: 0.625rem;">
+          ${categoryBadge(c, state.categoryMeta, 30)}
+          <span style="flex: 1; min-width: 0; font-weight: 600; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escHtml(c)}</span>
+          <span style="font-size: 0.75rem; color: var(--c-ink-2); white-space: nowrap;">${count} barang</span>
+          <button type="button" class="icon-btn icon-btn-sm" data-cat-edit="${i}" aria-expanded="${open}" title="Ubah ikon & warna" aria-label="Ubah ikon dan warna ${escHtml(c)}">
+            ${renderIcon('sliders', { size: 15 })}
+          </button>
+          <button type="button" class="icon-btn icon-btn-sm" style="color: var(--c-danger);" data-cat-del="${i}" title="Hapus kategori" aria-label="Hapus ${escHtml(c)}">
             ${renderIcon('trash', { size: 15 })}
           </button>
         </div>
+        ${open ? `
+          <div class="cat-editor" style="--cat: ${st.color};">
+            <span class="cat-editor-label" id="cat-icon-label-${i}">Ikon</span>
+            <div class="cat-icon-grid" role="radiogroup" aria-labelledby="cat-icon-label-${i}">
+              ${CATEGORY_ICONS.map((ic) => `<button type="button" class="cat-icon-opt" role="radio" aria-checked="${ic === st.icon}" aria-label="${ic}" data-cat-icon="${ic}" data-cat-idx="${i}">${renderIcon(ic, { size: 16 })}</button>`).join('')}
+            </div>
+            <span class="cat-editor-label" id="cat-color-label-${i}">Warna</span>
+            <div class="cat-color-row" role="radiogroup" aria-labelledby="cat-color-label-${i}">
+              ${CATEGORY_COLORS.map((col) => `<button type="button" class="cat-color-opt" role="radio" aria-checked="${col.toLowerCase() === st.color.toLowerCase()}" aria-label="Warna ${col}" style="--swatch: ${col};" data-cat-color="${col}" data-cat-idx="${i}"></button>`).join('')}
+            </div>
+          </div>
+        ` : ''}
       </div>
     `
   }).join('')
+
+  container.querySelectorAll('[data-cat-edit]').forEach((b) => b.addEventListener('click', () => {
+    const name = state.categories[Number(b.dataset.catEdit)]
+    editingCat = editingCat === name ? null : name
+    renderCatsList()
+  }))
+  container.querySelectorAll('[data-cat-del]').forEach((b) => b.addEventListener('click', () => {
+    window.deleteCategory(state.categories[Number(b.dataset.catDel)])
+  }))
+  container.querySelectorAll('[data-cat-icon], [data-cat-color]').forEach((b) => b.addEventListener('click', () => {
+    const name = state.categories[Number(b.dataset.catIdx)]
+    const cur = categoryStyle(name, state.categoryMeta)
+    updateCategoryStyle(name, { icon: b.dataset.catIcon || cur.icon, color: b.dataset.catColor || cur.color })
+  }))
+}
+
+function saveCategories(categories, meta) {
+  const clean = Object.fromEntries(categories.filter((c) => meta[c]).map((c) => [c, meta[c]]))
+  return api('/categories', { method: 'PUT', body: { categories, meta: clean } })
+}
+
+async function updateCategoryStyle(name, style) {
+  const prev = state.categoryMeta
+  state.categoryMeta = { ...prev, [name]: style }
+  renderCatsList()
+  renderCategoryChips()
+  try {
+    await saveCategories(state.categories, state.categoryMeta)
+  } catch (err) {
+    state.categoryMeta = prev
+    renderCatsList()
+    renderCategoryChips()
+    showToast('Gagal menyimpan gaya kategori: ' + err.message, 'danger')
+  }
 }
 
 async function executeAddCategory() {
@@ -439,9 +499,13 @@ async function executeAddCategory() {
   }
 
   const nextCats = [...state.categories, val]
+  // Freeze the suggested style so it stays stable even if the palette/keyword rules change later.
+  const nextMeta = { ...state.categoryMeta, [val]: categoryStyle(val, state.categoryMeta) }
   try {
-    await api('/categories', { method: 'PUT', body: { categories: nextCats } })
+    await saveCategories(nextCats, nextMeta)
     state.categories = nextCats
+    state.categoryMeta = nextMeta
+    editingCat = val
     input.value = ''
     renderCatsList()
     renderCategoryChips()
@@ -461,9 +525,12 @@ window.deleteCategory = async function (catName) {
 
   if (confirm(`Yakin ingin menghapus kategori "${catName}"?`)) {
     const nextCats = state.categories.filter((c) => c !== catName)
+    const { [catName]: _removed, ...nextMeta } = state.categoryMeta
     try {
-      await api('/categories', { method: 'PUT', body: { categories: nextCats } })
+      await saveCategories(nextCats, nextMeta)
       state.categories = nextCats
+      state.categoryMeta = nextMeta
+      if (editingCat === catName) editingCat = null
       renderCatsList()
       renderCategoryChips()
       showToast('Kategori dihapus', 'info')

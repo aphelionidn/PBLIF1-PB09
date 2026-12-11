@@ -5,6 +5,7 @@
 
 import { api, showToast, toList } from '../core/api.js'
 import { Auth } from '../core/auth.js'
+import { showSkeleton, skTableRows } from '../core/skeleton.js'
 
 export const ACTION_LABEL = {
   seed: 'Seed data',
@@ -20,6 +21,7 @@ export const ACTION_LABEL = {
   foto_diunggah: 'Foto diunggah',
   booking_dibuat: 'Booking dibuat',
   pengembalian: 'Pengembalian',
+  pengambilan: 'Pengambilan barang',
   barang_ditambah: 'Barang ditambah',
   barang_diubah: 'Barang diubah',
   barang_dihapus: 'Barang dihapus',
@@ -99,14 +101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadActivity() {
   const tbody = document.getElementById('activity-table-body')
-  tbody.innerHTML = `
-    <tr>
-      <td colspan="4" style="text-align: center; padding: 3rem;">
-        <div class="spinner" style="margin: 0 auto 0.5rem auto;"></div>
-        <p style="color: var(--c-ink-2); font-size: 0.875rem;">Memuat log aktivitas…</p>
-      </td>
-    </tr>
-  `
+  if (!tbody.querySelector('.skel')) showSkeleton(tbody, skTableRows(['lines', 'user', 'pill', 'text'], 8))
 
   try {
     const [actRes, stateRes] = await Promise.all([

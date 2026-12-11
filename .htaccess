@@ -1,0 +1,30 @@
+# =============================================================================
+# Pinjam.in — konfigurasi Apache (Laragon)
+# Project diakses di http://localhost/pinjamin/
+# Jika nama folder diganti, ubah juga "/pinjamin/" pada ErrorDocument di bawah
+# dan pada <base href> di 404.html.
+# =============================================================================
+
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset UTF-8
+
+ErrorDocument 404 /pinjamin/404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Tolak akses ke file/folder tersembunyi (.git, .env, dll.)
+  RewriteRule (^|/)\. - [F]
+
+  # URL bersih: /pinjamin/pages/catalog → pages/catalog.html
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(.+)$ $1.html [L]
+</IfModule>
+
+# File non-publik: skema database, dokumentasi, log
+<FilesMatch "\.(sql|md|log)$">
+  Require all denied
+</FilesMatch>

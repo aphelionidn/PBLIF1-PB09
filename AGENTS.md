@@ -1,152 +1,97 @@
-# pinjamin-vanilla-web (Standalone Pure Vanilla Web Application)
+# AGENTS.md — Aturan kerja untuk agen AI
 
-ALWAYS REMEMBER TO NEVER DO IT YOUR SELF, ALWAYS HAND IT TO A SUB-AGENTS
+> **SELALU SERAHKAN KE SUB-AGENT. JANGAN MENGERJAKAN TUGAS BESAR SENDIRI.**
+> Tugas yang lebih dari perubahan kecil wajib didelegasikan ke sub-agent khusus.
 
-Pure Vanilla HTML5 / Modern CSS / Native ES Modules (ES6+) Multi-Page Application for **Pinjam.in** (Politeknik Negeri Batam).
-
----
-
-## 1. Project Overview & Philosophy
-
-This repository is an independent, 100% self-contained multi-page web application. It operates entirely without runtime dependencies, build tools, compilers, or bundlers (no React, no Vite, no Tailwind build step, and no PostCSS).
-
-- **Core Paradigm**: 1:1 Multi-Page Architecture (MPA) where each route is a physical `.html` file grouped by role (`auth/`, `pages/`, `admin/`) and paired with a same-named ES module controller in `assets/js/<group>/`.
-- **Zero Build Step**: Native browser execution using modern Web Standards (ES Modules via `<script type="module">`, CSS Custom Properties, Semantic HTML5, and native Fetch API).
-- **Design System**: Handcrafted Flat UI design language governed by design tokens (`tokens.css`) and modular components (`components.css`).
-- **Live Supabase Backend**: Communicates directly with the live Supabase Edge Function (`https://uljsqrakyulxkhbyvdps.supabase.co/functions/v1/make-server-5a56c1fa`) via REST endpoints with JWT authorization.
-- **Standalone Web Server**: Native Node.js HTTP server (`serve.js`) with zero npm dependencies, providing clean URLs, MIME resolution, and 404 fallbacks.
+Baca `CONTEXT.md` dulu untuk memahami domain, model data, dan daftar endpoint.
 
 ---
 
-## 2. Development & Local Server
+## 1. Stack (wajib dipatuhi)
 
-A built-in native Node.js static server is included in `serve.js`.
+| Lapisan | Teknologi |
+|---|---|
+| Frontend | HTML5 + CSS (custom properties) + JavaScript ES Modules native. **Multipage**, tanpa framework, tanpa build step |
+| Backend | **PHP native** (PHP 8.0+), tanpa framework dan tanpa Composer |
+| Database | **MySQL/MariaDB** lewat PDO; dikelola dengan **phpMyAdmin** |
+| Server lokal | **Laragon** (Apache + MySQL), diakses di `http://localhost/pinjamin/` |
 
-### Running the Server
-```bash
-# Start server using npm script:
-npm start
-
-# Or run directly with Node:
-node serve.js
-```
-
-- **Default Port**: `3000` (configurable via environment variable `PORT=XXXX node serve.js`).
-- **Local URL**: `http://localhost:3000/`
-- **Features**:
-  - Automatic `.html` extension resolution for clean URLs (e.g. `/catalog` serves `/catalog.html`).
-  - Native MIME type mapping (`.html`, `.css`, `.js`, `.mjs`, `.json`, `.svg`, `.png`, `.jpg`, `.woff2`, etc.).
-  - Directory index routing (`/` serves `/index.html`).
-  - Fallback error routing (routes missing pages to `404.html`).
-- **Static Cloud Hosting**: Production-ready configurations are provided for Vercel (`vercel.json`) and Netlify (`netlify.toml`).
+Dilarang menambahkan: npm/Node, bundler (Vite, Webpack), framework JS/CSS (React, Vue, Tailwind, Bootstrap),
+framework PHP (Laravel, CodeIgniter), Composer, atau ORM.
 
 ---
 
-## 3. Project Structure & File Map
+## 2. Struktur & konvensi frontend
 
-```
-.
-├── index.html                # Router utama (redirect sesuai sesi login & peran)
-├── 404.html                  # Halaman Error 404 (path absolut, aman di URL mana pun)
-├── serve.js                  # Server statis lokal bawaan (Node.js native)
-├── package.json              # Skrip npm untuk menjalankan server lokal
-├── vercel.json · netlify.toml
-│
-├── auth/
-│   └── login.html            # Layar Masuk (NIM/NIP/Email Polibatam)
-│
-├── pages/                    # Mahasiswa / Dosen (login wajib)
-│   ├── catalog.html          # Beranda (Katalog) — filter, pencarian, booking & keranjang
-│   ├── my-loans.html         # Peminjaman Saya — riwayat, timeline, batal & perpanjangan
-│   ├── notifications.html    # Notifikasi
-│   ├── tolong.html           # Tolong.in — tiket bantuan & chat dengan Admin
-│   ├── profile.html          # Profil — data akun, password, foto, tema & latar
-│   └── queue.html            # Persetujuan (Dosen) / Pengajuan (Admin)
-│
-├── admin/                    # Khusus Admin (dijaga guard.js + backend 403)
-│   ├── dashboard.html        # Metrik KPI, grafik 8 minggu, barang terpopuler
-│   ├── items.html            # Inventaris CRUD, foto, stok & kategori
-│   ├── returns.html          # Pengembalian dengan grading kondisi
-│   ├── users.html            # Akun pengguna, peran, reset password, riwayat
-│   ├── calendar.html         # Matriks ketersediaan 14 hari
-│   ├── activity.html         # Log audit sistem
-│   ├── notifs.html           # Broadcast notifikasi global
-│   └── rules.html            # Aturan peminjaman
-│
-└── assets/
-    ├── css/
-    │   ├── tokens.css        # CSS Custom Properties (warna, radius, font, wallpaper)
-    │   └── components.css    # Komponen, layout utilities, transisi halaman
-    ├── img/
-    │   └── 1transparant.svg  # Logo resmi Pinjam.in
-    └── js/
-        ├── core/             # Modul bersama
-        │   ├── api.js        # REST client Supabase, toList(), utilitas tanggal, toast
-        │   ├── auth.js       # Sesi, requireAuth, shell sidebar/topbar/bottom bar
-        │   ├── routes.js     # Peta URL semua halaman (url('catalog'), homeFor(role))
-        │   ├── guard.js      # Guard pra-render (classic script di <head>, data-roles)
-        │   ├── theme.js      # Tema terang/gelap, wallpaper, blur, panel kaca (classic script)
-        │   └── icons.js      # SVG icon generator (Lucide-compatible)
-        ├── auth/login.js     # Controller login
-        ├── pages/*.js        # Controller halaman pengguna (nama sama dengan HTML-nya)
-        └── admin/*.js        # Controller halaman admin (nama sama dengan HTML-nya)
-```
+- Satu halaman = satu file `.html` di `auth/`, `pages/`, atau `admin/`, dengan controller bernama sama di
+  `assets/js/<folder>/<nama>.js` (dimuat via `<script type="module">`).
+- Modul bersama di `assets/js/core/`:
+  - `api.js`: `api(path, { method, body })` memanggil `api/index.php?r=<path>` dengan cookie sesi.
+    Berisi juga helper tanggal (`fmtDate`, `addDays`, …), `toList()`, `showToast()`, `whenActivated()`.
+  - `auth.js`: `Auth.requireAuth({ roles })`, `Auth.renderShell(activePage, user)`, `Auth.logout()`.
+  - `routes.js`: **peta semua URL**. Jangan menulis URL halaman langsung di JS; pakai `url('catalog')`,
+    `homeFor(role)`. Halaman baru wajib didaftarkan di `ROUTES`.
+  - `guard.js` dan `theme.js` adalah **classic script** di `<head>` (bukan module) dan tanpa dependensi.
+    Biarkan tetap begitu.
+  - `icons.js`, `skeleton.js`, `preload.js`, `report.js`, `proof.js`, `categories.js`.
+- Halaman terproteksi memuat guard di `<head>` sebelum `theme.js`:
+  `<script src="../assets/js/core/guard.js" data-roles="Admin"></script>` (tanpa `data-roles` = semua yang login).
+- Import module wajib memakai ekstensi `.js`.
+- Path statis di HTML memakai `../assets/...` (halaman berada satu folder di bawah root). `404.html` memakai `<base href="/pinjamin/">`.
+- Teks UI dan komentar dalam **Bahasa Indonesia**.
+
+### Desain
+
+- Pakai token di `assets/css/tokens.css` (`--c-primary`, `--c-surface`, `--c-ink`, `--radius-md`, `--font-sans`, …).
+  Komponen di `components.css`; gaya khusus halaman di `<style>` halaman tersebut.
+- **Tanpa animasi**: tidak ada fade-in, slide-in, stagger, transisi halaman, maupun `transition` CSS.
+  Efek hover/fokus berubah instan. Yang boleh bergerak hanya indikator loading (shimmer skeleton dan spinner).
 
 ---
 
-## 4. Architecture & Technical Conventions
+## 3. Konvensi backend PHP
 
-### Native ES Modules
-- Page controllers and shared modules are native ES modules loaded with `<script type="module" src="...">`.
-- **Exceptions (classic scripts in `<head>`)**: `core/guard.js` and `core/theme.js` must run synchronously before first paint (access redirect and no theme flash). Keep them dependency-free.
-- Module imports MUST explicitly include the `.js` file extension (e.g. `import { api } from '../core/api.js'`).
-- **Never hard-code page URLs in JS.** Use `core/routes.js`: `url('catalog')`, `url('adminUsers')`, `homeFor(role)`. Add new pages to `ROUTES`.
-- Pages live one folder deep, so static HTML references use `../assets/...` and sibling-folder links like `../pages/queue.html`. `404.html` is the exception and uses root-absolute paths.
-- Shared global utilities:
-  - `api.js`: Handles all HTTP calls, token injection, date formatting, and toast notifications (`showToast`).
-  - `auth.js`: Manages local authentication state (`Auth.getUser()`, `Auth.getToken()`, `Auth.requireAuth()`, `Auth.renderShell()`).
-  - `icons.js`: Generates inline SVGs via `renderIcon('icon-name', { size: 18 })`.
-  - `theme.js`: Applies `[data-theme="dark"]` and custom wallpaper styles.
+- Semua request masuk lewat `api/index.php` (router). Endpoint didaftarkan dengan
+  `route('METHOD', '/path/:param', function ($p) { ... return [...]; })` di `api/routes/<fitur>.php`.
+- Respons selalu JSON. Error: `fail(status, 'pesan Indonesia')` → `{ "error": "..." }`.
+- **Otorisasi wajib di setiap endpoint**: `$u = need();` atau `need(['Admin'])`. Pengecekan di browser
+  (`guard.js`) hanya untuk tampilan; keamanan sesungguhnya ada di `need()`.
+- Query **selalu prepared statement** lewat helper `q()`, `rows()`, `row()`, `val()` (`api/lib/db.php`).
+  Jangan menyambung input pengguna ke dalam SQL.
+- Perubahan yang menyentuh lebih dari satu tabel dibungkus `tx(function () { ... })`.
+  Booking dan perpanjangan juga memakai `with_lock('pinjamin_stock', ...)` agar stok tidak dobel terpakai.
+- Setiap aksi penting dicatat dengan `log_activity([...])`. Notifikasi dibuat dengan `push_notif([...])`.
+- Bentuk JSON harus sama dengan yang dipakai frontend (lihat serializer di `api/lib/domain.php`:
+  `fetch_loans`, `fetch_chats`, `notifs_for`, `item_json`, `public_user`).
+- Request yang mengubah data wajib membawa header `X-Requested-With: XMLHttpRequest` (sudah otomatis di `api.js`).
+- Foto disimpan sebagai file di `uploads/<jenis>/`; database hanya menyimpan path `uploads/...`.
+  Konversi lewat `public_url()` / `stored_path()`.
+- Tanggal: zona waktu `Asia/Jakarta`. Helper `today()`, `stamp()`, `add_days()`, `iso()`.
 
-### Flat UI & CSS Design Tokens
-- **No Tailwind**: Do NOT write or import Tailwind utility classes or framework runtimes.
-- Use handcrafted CSS custom properties defined in `tokens.css`:
-  - Colors: `var(--c-primary)`, `var(--c-surface)`, `var(--c-canvas)`, `var(--c-border)`, `var(--c-ink)`, etc.
-  - Geometry: `var(--radius-sm)`, `var(--radius-md)`, `var(--radius-lg)`, `var(--radius-full)`.
-  - Typography: `var(--font-sans)`, `var(--font-mono)`.
-- **Navigation Pill Styling**: Active sidebar and filter pills use a solid, distinct Flat UI styling with warm active accents (`#38271e` or themed active indicators).
-- Keep component styles organized within `components.css` or scoped `<style>` tags when page-specific.
+### Database
 
-### Authentication & Role-Based Access Control
-- Sessions are stored in browser `localStorage`:
-  - `pinjamin.token`: Supabase JWT session token.
-  - `pinjamin.user`: Parsed user object (`id`, `nama`, `nim_nip`, `email`, `role`, `aktif`).
-- Every protected page loads the pre-render guard in `<head>` (before `theme.js`):
-  ```html
-  <script src="../assets/js/core/guard.js" data-roles="Admin"></script>  <!-- omit data-roles = any logged-in user -->
-  ```
-- Route protection is also enforced at the top of each page controller:
-  ```javascript
-  import { Auth } from '../core/auth.js'
-  // Require specific roles or redirect to appropriate dashboard/login:
-  const user = Auth.requireAuth({ roles: ['Admin'] })
-  Auth.renderShell('admin-items', user)
-  ```
-- Client-side guards only control what the browser shows. Real protection is the backend's role checks (401/403) — never rely on folder placement for security.
+- Skema lengkap + data contoh ada di `database.sql`. **Setiap perubahan skema wajib diperbarui di file ini**
+  (tabel, kolom, foreign key, data contoh), karena pengguna meng-import ulang lewat phpMyAdmin.
+- Barang dan kategori memakai *soft delete* (`dihapus = 1`) agar riwayat peminjaman tetap utuh.
+- Jangan mengubah skema atau menghapus data tanpa diminta.
 
 ---
 
-## 5. Critical Operational Rules for AI Agents
+## 4. Verifikasi
 
-1. **Subagent Delegation Rule**:
-   - **ALWAYS HAND IT TO A SUB-AGENT**. Never perform extensive tasks directly yourself. Always spawn or delegate tasks to specialized sub-agents.
-2. **Backend & Supabase Safety**:
-   - **NEVER** alter, regenerate, or tamper with the Supabase Edge Function backend, KV store table (`kv_store_5a56c1fa`), or database schemas unless specifically ordered.
-   - The frontend communicates strictly via the existing REST API contracts exposed in `api.js`.
-3. **Vanilla Purity & Dependency Isolation**:
-   - Do NOT introduce npm packages, bundlers (Webpack, Vite, Rollup, Parcel), or CSS frameworks (Tailwind, Bootstrap) into this folder.
-   - Keep the project runnable with vanilla Node.js (`node serve.js`) and direct static file serving.
-4. **Code Quality**:
-   - Ensure clean HTML5 semantic structure and valid markup.
-   - Maintain proper string quoting and apostrophe escaping in HTML and JS.
-   - Preserve error handling in async fetch calls with descriptive user feedback via `showToast()`.
+- Lint PHP: `php -l <file>` untuk setiap file PHP yang diubah.
+- Uji API dengan `curl` + cookie jar, contoh:
+  `curl -c jar -b jar -H 'Content-Type: application/json' -H 'X-Requested-With: XMLHttpRequest' -d '{"id":"admin@polibatam.ac.id","password":"password123"}' "http://localhost/pinjamin/api/index.php?r=/auth/login"`
+- Preview Figma Make menjalankan `php -S` tanpa MySQL, sehingga halaman tampil tetapi API mengembalikan
+  error koneksi database. Uji alur lengkap di Laragon.
+
+---
+
+## 5. Aturan operasional
+
+1. **Delegasi sub-agent**: selalu serahkan tugas besar ke sub-agent.
+2. **Kemurnian stack**: tetap HTML/CSS/JS vanilla + PHP native + MySQL. Tidak ada dependensi tambahan.
+3. **Keamanan**: prepared statement, `need()` di setiap endpoint, password dengan `password_hash()`,
+   jangan menampilkan isi `config.php` atau data sensitif.
+4. **Kualitas kode**: HTML semantik dan valid, escape string dengan benar, setiap pemanggilan `api()` punya
+   penanganan error dengan `showToast()` berisi pesan yang jelas.

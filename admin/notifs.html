@@ -29,7 +29,6 @@
       font-weight: 600;
       font-size: 0.875rem;
       color: var(--c-ink);
-      transition: all 150ms ease;
     }
     .type-btn:hover {
       background: var(--c-surface-muted);
@@ -139,11 +138,8 @@
               </button>
             </div>
             
-            <div style="flex: 1; overflow-y: auto; max-height: 600px;" id="broadcasts-list-container">
-              <div id="broadcasts-loading" style="padding: 3rem 1.5rem; text-align: center; color: var(--c-ink-2);">
-                <div class="spinner" style="margin: 0 auto 0.5rem auto;"></div>
-                <p style="font-size: 0.875rem;">Memuat riwayat…</p>
-              </div>
+            <div style="flex: 1; overflow-y: auto; max-height: 600px;" id="broadcasts-list-container" data-skeleton>
+              <div id="broadcasts-loading"><span class="sr-only">Memuat…</span><div class="skel-list-row skel-list-row--stack"><div class="skel-inline"><span class="skel skel-pill" style="width: 64px;"></span><span class="skel skel-line sm" style="width: 88px;"></span></div><span class="skel skel-line" style="width: 72%;"></span><span class="skel skel-line sm" style="width: 50%;"></span></div><div class="skel-list-row skel-list-row--stack"><div class="skel-inline"><span class="skel skel-pill" style="width: 64px;"></span><span class="skel skel-line sm" style="width: 88px;"></span></div><span class="skel skel-line" style="width: 58%;"></span><span class="skel skel-line sm" style="width: 78%;"></span></div><div class="skel-list-row skel-list-row--stack"><div class="skel-inline"><span class="skel skel-pill" style="width: 64px;"></span><span class="skel skel-line sm" style="width: 88px;"></span></div><span class="skel skel-line" style="width: 84%;"></span><span class="skel skel-line sm" style="width: 68%;"></span></div><div class="skel-list-row skel-list-row--stack"><div class="skel-inline"><span class="skel skel-pill" style="width: 64px;"></span><span class="skel skel-line sm" style="width: 88px;"></span></div><span class="skel skel-line" style="width: 64%;"></span><span class="skel skel-line sm" style="width: 54%;"></span></div></div>
               <div id="broadcasts-empty" style="display: none; padding: 4rem 1.5rem; text-align: center; color: var(--c-ink-2);">
                 <p>Belum ada notifikasi broadcast yang dikirim.</p>
               </div>

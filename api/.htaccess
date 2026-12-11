@@ -1,0 +1,8 @@
+# Hanya api/index.php yang boleh diakses langsung dari browser.
+# config.php, lib/ dan routes/ hanya di-include oleh index.php.
+<FilesMatch "\.php$">
+  Require all denied
+</FilesMatch>
+<Files "index.php">
+  Require all granted
+</Files>

@@ -38,7 +38,6 @@
       background: transparent;
       cursor: pointer;
       width: 100%;
-      transition: background 150ms ease;
     }
     .ticket-item:last-child {
       border-bottom: none;
@@ -127,11 +126,8 @@
               </div>
             </div>
 
-            <div style="flex: 1; overflow-y: auto;" id="tickets-container">
-              <div id="tickets-loading" style="padding: 2.5rem 1rem; text-align: center; color: var(--c-ink-2);">
-                <div class="spinner" style="margin: 0 auto 0.5rem auto;"></div>
-                <p style="font-size: 0.875rem;">Memuat tiket…</p>
-              </div>
+            <div style="flex: 1; overflow-y: auto;" id="tickets-container" data-skeleton>
+              <div id="tickets-loading"><span class="sr-only">Memuat…</span><div class="skel-list-row skel-list-row--stack"><span class="skel skel-line" style="width: 66%;"></span><span class="skel skel-line sm" style="width: 92%;"></span><div class="skel-inline"><span class="skel skel-pill" style="width: 56px;"></span><span class="skel skel-line sm" style="width: 64px;"></span></div></div><div class="skel-list-row skel-list-row--stack"><span class="skel skel-line" style="width: 52%;"></span><span class="skel skel-line sm" style="width: 72%;"></span><div class="skel-inline"><span class="skel skel-pill" style="width: 56px;"></span><span class="skel skel-line sm" style="width: 64px;"></span></div></div><div class="skel-list-row skel-list-row--stack"><span class="skel skel-line" style="width: 78%;"></span><span class="skel skel-line sm" style="width: 58%;"></span><div class="skel-inline"><span class="skel skel-pill" style="width: 56px;"></span><span class="skel skel-line sm" style="width: 64px;"></span></div></div><div class="skel-list-row skel-list-row--stack"><span class="skel skel-line" style="width: 58%;"></span><span class="skel skel-line sm" style="width: 86%;"></span><div class="skel-inline"><span class="skel skel-pill" style="width: 56px;"></span><span class="skel skel-line sm" style="width: 64px;"></span></div></div><div class="skel-list-row skel-list-row--stack"><span class="skel skel-line" style="width: 44%;"></span><span class="skel skel-line sm" style="width: 76%;"></span><div class="skel-inline"><span class="skel skel-pill" style="width: 56px;"></span><span class="skel skel-line sm" style="width: 64px;"></span></div></div></div>
               <div id="tickets-empty" style="display: none; padding: 3rem 1rem; text-align: center; color: var(--c-ink-2);">
                 <p style="font-size: 0.875rem;">Belum ada tiket bantuan.</p>
               </div>

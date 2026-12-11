@@ -6,6 +6,7 @@
 import { api, showToast, TODAY, diffDays, fmtDate, fmtRange } from '../core/api.js'
 import { Auth } from '../core/auth.js'
 import { renderIcon } from '../core/icons.js'
+import { esc } from '../core/report.js'
 
 let currentUser = null
 let state = {
@@ -103,7 +104,10 @@ function renderReturnsTable() {
             </div>
           </div>
         </td>
-        <td style="font-weight: 500;">${getItemNames(l)}</td>
+        <td style="font-weight: 500;">
+          ${getItemNames(l)}
+          ${l.pickup?.proofUrl ? `<a href="${esc(l.pickup.proofUrl)}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--c-primary);">${renderIcon('eye', { size: 13 })} Bukti ambil</a>` : ''}
+        </td>
         <td style="white-space: nowrap;">${fmtRange(l.start, l.end)}</td>
         <td>${statusBadge}</td>
         <td>${lateBadge}</td>

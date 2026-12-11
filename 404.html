@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Halaman ini bisa disajikan dari URL mana pun, jadi semua path relatif terhadap <base>.
+       Ganti "/pinjamin/" jika folder project di Laragon diberi nama lain. -->
+  <base href="/pinjamin/">
   <title>404 — Halaman Tidak Ditemukan | Pinjam.in</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/img/1transparant.svg">
-  <link rel="stylesheet" href="/assets/css/tokens.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-  <script src="/assets/js/core/theme.js"></script>
+  <link rel="icon" type="image/svg+xml" href="assets/img/1transparant.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <script src="assets/js/core/theme.js"></script>
   <style>
     .error-wrapper {
       min-height: 100vh;
@@ -60,7 +63,6 @@
       font-weight: 600;
       border-radius: var(--radius-lg);
       text-decoration: none;
-      transition: all 0.2s ease;
     }
     .btn-home:hover {
       opacity: 0.92;
@@ -89,13 +91,13 @@
   <div class="error-wrapper">
     <div class="error-card">
       <div class="brand-header">
-        <img src="/assets/img/1transparant.svg" alt="Pinjam.in Logo" class="brand-logo">
+        <img src="assets/img/1transparant.svg" alt="Pinjam.in Logo" class="brand-logo">
         <span class="brand-name">Pinjam.in</span>
       </div>
       <div class="error-code">404</div>
       <h1 class="error-title">Halaman Tidak Ditemukan</h1>
       <p class="error-desc">Maaf, tautan atau halaman yang kamu tuju tidak tersedia atau telah dipindahkan.</p>
-      <a href="/" class="btn-home">
+      <a href="index.html" class="btn-home">
         <span>← Kembali ke Beranda</span>
       </a>
     </div>

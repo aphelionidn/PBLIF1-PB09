@@ -6,12 +6,14 @@
 import { api, showToast, TODAY, addDays, diffDays, fmtDate, fmtRange } from '../core/api.js'
 import { Auth } from '../core/auth.js'
 import { renderIcon } from '../core/icons.js'
+import { buildRows, summarize, downloadCSV, printReport, fileStamp, esc } from '../core/report.js'
+import { validateProofFile, prepareProofImage } from '../core/proof.js'
 
 let currentUser = null
 let state = {
   items: [],
   loans: [],
-  rules: { maxLoanDurationDays: 3, maxDaysAheadForBooking: 7 },
+  rules: { maxLoanDurationDays: 3, maxDaysAheadForBooking: 7, pickupDeadlineDaysAfterStart: 1 },
 }
 
 let activeTab = 'Semua'
@@ -29,6 +31,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!currentUser) return
 
   Auth.renderShell('myloans', currentUser)
+  initPickupDialog()
+
+  // "Cetak riwayat" — students & lecturers print their own history (admins use Laporan)
+  if (currentUser.role !== 'Admin') {
+    const printBtn = document.getElementById('history-print-btn')
+    const csvBtn = document.getElementById('history-csv-btn')
+    printBtn.hidden = csvBtn.hidden = false
+    printBtn.addEventListener('click', () => {
+      const rows = historyRows()
+      printReport({
+        title: 'Riwayat Peminjaman',
+        scope: `${currentUser.nama || ''}${currentUser.nim_nip ? ` · ${currentUser.nim_nip}` : ''}${currentUser.role ? ` · ${currentUser.role}` : ''}`,
+        filters: activeTab === 'Semua' ? [] : [`Tab: ${activeTab}`],
+        rows,
+        summary: summarize(rows),
+        printedBy: currentUser.nama || 'Pengguna',
+        showBorrower: false,
+      })
+    })
+    csvBtn.addEventListener('click', () => {
+      const rows = historyRows()
+      if (!rows.length) return showToast('Belum ada riwayat untuk diunduh', 'info')
+      downloadCSV(rows, `riwayat-peminjaman-${currentUser.nim_nip || 'saya'}-${fileStamp()}.csv`)
+    })
+  }
 
   // Tab listeners
   document.querySelectorAll('#status-tabs .segmented-btn').forEach((btn) => {
@@ -80,13 +107,22 @@ async function loadData() {
     const data = await api('/state')
     state.items = data.items || []
     state.loans = data.loans || []
+    if (selectedLoan) selectedLoan = state.loans.find((l) => l.id === selectedLoan.id) || null
     if (data.rules) state.rules = { ...state.rules, ...data.rules }
 
     updateTabCounts()
     renderLoansList()
+    document.getElementById('history-print-btn').disabled = false
+    document.getElementById('history-csv-btn').disabled = false
   } catch (err) {
     showToast('Gagal memuat peminjaman: ' + err.message, 'danger')
   }
+}
+
+function historyRows() {
+  const mine = getMyLoans()
+  const list = activeTab === 'Semua' ? mine : mine.filter((l) => GROUP_STATUS[activeTab]?.includes(l.status))
+  return buildRows({ loans: list, items: state.items, me: currentUser })
 }
 
 function getMyLoans() {
@@ -246,6 +282,17 @@ function renderLoanDetailContent(l) {
             <dd style="color: var(--c-danger);">${l.note}</dd>
           </div>
         ` : ''}
+        ${l.pickup?.proofUrl ? `
+          <div style="grid-column: span 2;">
+            <dt style="font-size: 0.75rem; color: var(--c-ink-2); margin-bottom: 0.25rem;">Bukti Pengambilan</dt>
+            <dd>
+              <a class="proof-thumb" href="${esc(l.pickup.proofUrl)}" target="_blank" rel="noopener">
+                <img src="${esc(l.pickup.proofUrl)}" alt="Foto bukti pengambilan ${esc(l.id)}" loading="lazy">
+                <span style="font-size: 0.8125rem;">Diambil ${new Date(l.pickup.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}${l.pickup.note ? `<br><span style="color: var(--c-ink-2);">${esc(l.pickup.note)}</span>` : ''}</span>
+              </a>
+            </dd>
+          </div>
+        ` : ''}
         ${l.returnNote ? `
           <div style="grid-column: span 2;">
             <dt style="font-size: 0.75rem; color: var(--c-ink-2);">Catatan Pengembalian</dt>
@@ -285,15 +332,34 @@ function renderLoanDetailContent(l) {
   `
 }
 
+/** 'open' | 'early' | 'late' | null — mirrors the server's pickup window rule. */
+function pickupWindow(l) {
+  if (l.status !== 'Disetujui' || l.userId !== currentUser.id) return null
+  if (TODAY < l.start) return 'early'
+  if (TODAY > addDays(l.start, state.rules.pickupDeadlineDaysAfterStart ?? 1)) return 'late'
+  return 'open'
+}
+
 function renderActionButtons(l) {
   const canCancel = l.status === 'Menunggu' || l.status === 'Disetujui'
   const canExtend = l.status === 'Dipinjam' && l.extension?.state !== 'Menunggu' && l.extension?.state !== 'Disetujui'
+  const pickup = pickupWindow(l)
 
   if (canCancel) {
+    const deadline = fmtDate(addDays(l.start, state.rules.pickupDeadlineDaysAfterStart ?? 1))
     return `
-      <button type="button" class="btn btn-danger btn-block" onclick="window.promptCancelLoan('${l.id}')">
+      <div style="display: flex; flex-direction: column; gap: 0.5rem; width: 100%;">
+      ${pickup === 'open' ? `
+        <button type="button" class="btn btn-primary btn-block" onclick="window.openPickupDialog('${l.id}')">
+          ${renderIcon('check', { size: 16 })} Konfirmasi Pengambilan
+        </button>
+        <p class="pickup-hint" style="margin: 0;">${renderIcon('info', { size: 16 })}<span>Ambil barang di laboratorium, lalu foto sebagai bukti. Batas pengambilan ${deadline}.</span></p>
+      ` : ''}
+      ${pickup === 'early' ? `<p class="pickup-hint" style="margin: 0;">${renderIcon('clock', { size: 16 })}<span>Barang bisa diambil mulai ${fmtDate(l.start)} hingga ${deadline}.</span></p>` : ''}
+      <button type="button" class="btn ${pickup === 'open' ? 'btn-secondary' : 'btn-danger'} btn-block" onclick="window.promptCancelLoan('${l.id}')">
         ${renderIcon('x', { size: 16 })} Batalkan Booking
       </button>
+      </div>
     `
   }
 
@@ -436,5 +502,103 @@ async function executeSendExtension() {
   } finally {
     btn.disabled = false
     btn.textContent = 'Kirim Permintaan'
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Pickup Confirmation (camera-first proof photo)
+// -----------------------------------------------------------------------------
+let pickupLoanId = null
+let pickupDataUrl = null
+
+function initPickupDialog() {
+  const $ = (id) => document.getElementById(id)
+  document.querySelectorAll('[data-pick]').forEach((btn) => {
+    btn.addEventListener('click', () => $(btn.dataset.pick).click())
+  })
+  ;['pickup-camera-input', 'pickup-gallery-input'].forEach((id) => {
+    $(id).addEventListener('change', (e) => {
+      const file = e.target.files?.[0]
+      e.target.value = '' // allow re-selecting the same file
+      if (file) handleProofFile(file)
+    })
+  })
+  $('close-pickup-dialog-btn').addEventListener('click', closePickupDialog)
+  $('pickup-abort-btn').addEventListener('click', closePickupDialog)
+  $('pickup-submit-btn').addEventListener('click', submitPickup)
+}
+
+function setPickupError(msg) {
+  const el = document.getElementById('pickup-error')
+  el.textContent = msg || ''
+  el.style.display = msg ? 'block' : 'none'
+}
+
+function resetPickupPhoto() {
+  pickupDataUrl = null
+  document.getElementById('pickup-empty').hidden = false
+  document.getElementById('pickup-preview').hidden = true
+  document.getElementById('pickup-preview-img').removeAttribute('src')
+  document.getElementById('pickup-submit-btn').disabled = true
+}
+
+window.openPickupDialog = function (loanId) {
+  const loan = state.loans.find((l) => l.id === loanId)
+  if (!loan || pickupWindow(loan) !== 'open') return
+  pickupLoanId = loanId
+  document.getElementById('pickup-loan-code').textContent = loan.id
+  document.getElementById('pickup-note').value = ''
+  setPickupError('')
+  resetPickupPhoto()
+  document.getElementById('mobile-detail-backdrop').style.display = 'none'
+  document.getElementById('pickup-dialog-backdrop').style.display = 'flex'
+}
+
+function closePickupDialog() {
+  document.getElementById('pickup-dialog-backdrop').style.display = 'none'
+  pickupLoanId = null
+  resetPickupPhoto()
+}
+
+async function handleProofFile(file) {
+  const err = validateProofFile(file)
+  if (err) return setPickupError(err)
+  setPickupError('')
+  const submit = document.getElementById('pickup-submit-btn')
+  submit.disabled = true
+  try {
+    pickupDataUrl = await prepareProofImage(file)
+    document.getElementById('pickup-preview-img').src = pickupDataUrl
+    const kb = Math.round((pickupDataUrl.length * 0.75) / 1024)
+    document.getElementById('pickup-preview-meta').textContent = `${file.name || 'Foto kamera'} · ${kb} KB`
+    document.getElementById('pickup-empty').hidden = true
+    document.getElementById('pickup-preview').hidden = false
+    submit.disabled = false
+  } catch (e) {
+    resetPickupPhoto()
+    setPickupError(e.message)
+  }
+}
+
+async function submitPickup() {
+  if (!pickupLoanId || !pickupDataUrl) return setPickupError('Ambil foto bukti terlebih dahulu.')
+  const btn = document.getElementById('pickup-submit-btn')
+  btn.disabled = true
+  setPickupError('')
+  try {
+    btn.textContent = 'Mengunggah foto…'
+    const { url } = await api('/photos', { body: { dataUrl: pickupDataUrl, kind: 'proof' } })
+    btn.textContent = 'Mengonfirmasi…'
+    await api(`/loans/${pickupLoanId}/pickup`, {
+      body: { proofUrl: url, note: document.getElementById('pickup-note').value.trim() },
+    })
+    showToast('Pengambilan dikonfirmasi. Selamat menggunakan!', 'success')
+    closePickupDialog()
+    await loadData()
+  } catch (err) {
+    setPickupError(err.message || 'Gagal mengonfirmasi pengambilan.')
+    btn.disabled = false
+  } finally {
+    btn.textContent = 'Konfirmasi Diambil'
   }
 }

@@ -56,7 +56,6 @@
       white-space: nowrap;
       cursor: pointer;
       border: 1px solid var(--c-border);
-      transition: background-color 150ms ease;
     }
     .mini-chip:hover {
       background-color: color-mix(in srgb, var(--c-primary) 10%, var(--c-surface));
@@ -136,19 +135,15 @@
         </div>
 
         <!-- Category Filter Chips -->
-        <div class="chips-container" id="category-chips" style="margin-bottom: 1.5rem;">
+        <div class="chips-container" id="category-chips" data-skeleton style="margin-bottom: 1.5rem;">
           <button type="button" class="chip is-active" data-cat="Semua">Semua</button>
           <button type="button" class="chip" data-cat="Favorit">Favorit</button>
-          <!-- Dynamic categories injected here -->
+          <span class="skel skel-chip" style="width: 96px;"></span><span class="skel skel-chip" style="width: 80px;"></span><span class="skel skel-chip" style="width: 108px;"></span>
         </div>
 
         <!-- Items Grid Container -->
-        <div id="items-grid" class="items-grid">
-          <!-- Skeletons while loading -->
-          <div class="card shimmer" style="height: 240px;"></div>
-          <div class="card shimmer" style="height: 240px;"></div>
-          <div class="card shimmer" style="height: 240px;"></div>
-          <div class="card shimmer" style="height: 240px;"></div>
+        <div id="items-grid" class="items-grid" data-skeleton>
+          <span class="sr-only">Memuat…</span><div class="item-card skel-item-card" aria-hidden="true"><div class="item-thumb item-thumb-card skel"></div><div class="item-card-body"><span class="skel skel-line sm" style="width: 38%;"></span><span class="skel skel-line lg" style="width: 72%;"></span><span class="skel skel-line sm" style="width: 54%;"></span><div class="item-card-footer"><span class="skel skel-pill" style="width: 70px;"></span><span class="skel skel-circle" style="width: 36px; height: 36px;"></span></div></div></div><div class="item-card skel-item-card" aria-hidden="true"><div class="item-thumb item-thumb-card skel"></div><div class="item-card-body"><span class="skel skel-line sm" style="width: 38%;"></span><span class="skel skel-line lg" style="width: 58%;"></span><span class="skel skel-line sm" style="width: 40%;"></span><div class="item-card-footer"><span class="skel skel-pill" style="width: 70px;"></span><span class="skel skel-circle" style="width: 36px; height: 36px;"></span></div></div></div><div class="item-card skel-item-card" aria-hidden="true"><div class="item-thumb item-thumb-card skel"></div><div class="item-card-body"><span class="skel skel-line sm" style="width: 38%;"></span><span class="skel skel-line lg" style="width: 84%;"></span><span class="skel skel-line sm" style="width: 68%;"></span><div class="item-card-footer"><span class="skel skel-pill" style="width: 70px;"></span><span class="skel skel-circle" style="width: 36px; height: 36px;"></span></div></div></div><div class="item-card skel-item-card" aria-hidden="true"><div class="item-thumb item-thumb-card skel"></div><div class="item-card-body"><span class="skel skel-line sm" style="width: 38%;"></span><span class="skel skel-line lg" style="width: 64%;"></span><span class="skel skel-line sm" style="width: 58%;"></span><div class="item-card-footer"><span class="skel skel-pill" style="width: 70px;"></span><span class="skel skel-circle" style="width: 36px; height: 36px;"></span></div></div></div><div class="item-card skel-item-card" aria-hidden="true"><div class="item-thumb item-thumb-card skel"></div><div class="item-card-body"><span class="skel skel-line sm" style="width: 38%;"></span><span class="skel skel-line lg" style="width: 50%;"></span><span class="skel skel-line sm" style="width: 44%;"></span><div class="item-card-footer"><span class="skel skel-pill" style="width: 70px;"></span><span class="skel skel-circle" style="width: 36px; height: 36px;"></span></div></div></div><div class="item-card skel-item-card" aria-hidden="true"><div class="item-thumb item-thumb-card skel"></div><div class="item-card-body"><span class="skel skel-line sm" style="width: 38%;"></span><span class="skel skel-line lg" style="width: 78%;"></span><span class="skel skel-line sm" style="width: 62%;"></span><div class="item-card-footer"><span class="skel skel-pill" style="width: 70px;"></span><span class="skel skel-circle" style="width: 36px; height: 36px;"></span></div></div></div><div class="item-card skel-item-card" aria-hidden="true"><div class="item-thumb item-thumb-card skel"></div><div class="item-card-body"><span class="skel skel-line sm" style="width: 38%;"></span><span class="skel skel-line lg" style="width: 68%;"></span><span class="skel skel-line sm" style="width: 48%;"></span><div class="item-card-footer"><span class="skel skel-pill" style="width: 70px;"></span><span class="skel skel-circle" style="width: 36px; height: 36px;"></span></div></div></div><div class="item-card skel-item-card" aria-hidden="true"><div class="item-thumb item-thumb-card skel"></div><div class="item-card-body"><span class="skel skel-line sm" style="width: 38%;"></span><span class="skel skel-line lg" style="width: 54%;"></span><span class="skel skel-line sm" style="width: 74%;"></span><div class="item-card-footer"><span class="skel skel-pill" style="width: 70px;"></span><span class="skel skel-circle" style="width: 36px; height: 36px;"></span></div></div></div>
         </div>
 
         <!-- Empty State Container -->

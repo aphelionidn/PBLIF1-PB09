@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The app's API is PHP. Install a static PHP CLI for the Make preview if none is available.
+# (MySQL is not available in the preview, so API calls return a "database not connected" error.)
+bin="$HOME/.local/bin"
+if command -v php >/dev/null 2>&1 || [ -x "$bin/php" ]; then
+  exit 0
+fi
+mkdir -p "$bin"
+curl -fsSL https://dl.static-php.dev/static-php-cli/common/php-8.1.34-cli-linux-x86_64.tar.gz | tar -xz -C "$bin"
+chmod +x "$bin/php"

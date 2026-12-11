@@ -10,6 +10,9 @@ export const ROUTES = {
   home: 'index.html',
   login: 'auth/login.html',
 
+  // PHP REST API front controller
+  api: 'api/index.php',
+
   // Mahasiswa / Dosen (queue is shared with Admin)
   catalog: 'pages/catalog.html',
   myLoans: 'pages/my-loans.html',
@@ -27,6 +30,7 @@ export const ROUTES = {
   adminActivity: 'admin/activity.html',
   adminNotifs: 'admin/notifs.html',
   adminRules: 'admin/rules.html',
+  adminReports: 'admin/reports.html',
 }
 
 /** Absolute URL for a route key, e.g. url('catalog'). */

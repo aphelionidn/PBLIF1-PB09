@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan Peminjaman — Pinjam.in</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/1transparant.svg">
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <script src="../assets/js/core/guard.js" data-roles="Admin"></script>
+  <script src="../assets/js/core/theme.js"></script>
+  <style>
+    .rp-filters { display: grid; gap: 0.875rem; }
+    @media (min-width: 768px) { .rp-filters { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .rp-filters { grid-template-columns: repeat(3, 1fr); } }
+    .rp-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.875rem; margin-bottom: 1.25rem; }
+    @media (min-width: 768px) { .rp-kpis { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 1200px) { .rp-kpis { grid-template-columns: repeat(6, 1fr); } }
+    .rp-kpi { padding: 1rem 1.125rem; border-radius: var(--radius-xl); background: var(--c-surface); border: 1px solid var(--c-border); }
+    .rp-kpi-value { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+    .rp-kpi-value .skel { height: 1.75rem; width: 48px; }
+    .rp-kpi-label { margin-top: 0.375rem; font-size: 0.75rem; color: var(--c-ink-2); font-weight: 500; }
+    .rp-kpi-sub { margin-top: 0.125rem; font-size: 0.6875rem; color: color-mix(in srgb, var(--c-ink-2) 75%, transparent); }
+    .rp-kpi.is-danger .rp-kpi-value { color: var(--c-danger); }
+
+    .rp-insights { display: grid; gap: 0.875rem; margin-bottom: 1.25rem; }
+    @media (min-width: 1024px) { .rp-insights { grid-template-columns: 1.2fr 1fr 1fr; } }
+    .rp-insight { padding: 1.125rem 1.25rem; }
+    .rp-insight h2 { font-size: 0.875rem; font-weight: 700; color: var(--c-ink); margin-bottom: 0.875rem; }
+    .rp-bar-row { display: grid; grid-template-columns: 96px 1fr 32px; align-items: center; gap: 0.625rem; font-size: 0.8125rem; color: var(--c-ink-2); margin-bottom: 0.5rem; }
+    .rp-bar { height: 8px; border-radius: var(--radius-full); background: var(--c-surface-muted); overflow: hidden; }
+    .rp-bar > span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+    .rp-bar-row .num { text-align: right; font-weight: 600; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+    .rp-rank { list-style: none; margin: 0; padding: 0; counter-reset: rank; }
+    .rp-rank li { display: flex; align-items: center; gap: 0.625rem; padding: 0.5rem 0; border-bottom: 1px solid var(--c-border); font-size: 0.8125rem; color: var(--c-ink); counter-increment: rank; }
+    .rp-rank li:last-child { border-bottom: 0; }
+    .rp-rank li::before { content: counter(rank); width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 0.6875rem; font-weight: 700; background: var(--c-tint-blue); color: var(--c-primary-pressed); }
+    .rp-rank .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rp-rank .meta { color: color-mix(in srgb, var(--c-ink-2) 75%, transparent); font-size: 0.75rem; }
+    .rp-rank .val { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .rp-empty-mini { font-size: 0.8125rem; color: color-mix(in srgb, var(--c-ink-2) 75%, transparent); padding: 0.5rem 0; }
+
+    .rp-table td { vertical-align: top; font-size: 0.8125rem; }
+    .rp-table .sub { font-size: 0.75rem; color: color-mix(in srgb, var(--c-ink-2) 75%, transparent); margin-top: 0.125rem; }
+    .rp-table .mono { font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-ink-2); white-space: nowrap; }
+    .rp-late { display: block; margin-top: 0.25rem; font-size: 0.6875rem; font-weight: 600; color: var(--c-danger); }
+    .rp-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.875rem 1.25rem; border-top: 1px solid var(--c-border); font-size: 0.8125rem; color: var(--c-ink-2); flex-wrap: wrap; }
+    .rp-pager { display: flex; gap: 0.375rem; }
+  </style>
+</head>
+<body>
+  <div class="mesh"><div class="mesh-color"></div><div class="mesh-dim"></div></div>
+
+  <div class="app-shell">
+    <div id="shell-sidebar"></div>
+
+    <div class="app-main">
+      <header class="top-header-mobile" id="shell-topbar-mobile"></header>
+      <header class="top-header-desktop" id="shell-topbar-desktop"></header>
+
+      <main class="content-body">
+        <div style="display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h1 class="page-title">Laporan Peminjaman</h1>
+            <p class="page-subtitle">Rekap transaksi untuk audit dan pelaporan. Cetak sebagai PDF atau unduh untuk Excel.</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="rp-csv" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              <span>Unduh Excel (CSV)</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="rp-print" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg>
+              <span>Cetak / PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card" style="padding: 1.25rem; margin-bottom: 1.25rem;">
+          <div style="display: flex; gap: 0.375rem; flex-wrap: wrap; margin-bottom: 1rem;" id="rp-presets" role="group" aria-label="Periode cepat">
+            <button type="button" class="chip" data-preset="7">7 hari</button>
+            <button type="button" class="chip" data-preset="30">30 hari</button>
+            <button type="button" class="chip" data-preset="month">Bulan ini</button>
+            <button type="button" class="chip" data-preset="semester">Semester ini</button>
+            <button type="button" class="chip" data-preset="year">Tahun ini</button>
+            <button type="button" class="chip is-active" data-preset="all">Semua waktu</button>
+          </div>
+          <div class="rp-filters">
+            <div>
+              <label class="field-label" for="rp-from">Dari tanggal</label>
+              <input type="date" id="rp-from" class="input">
+            </div>
+            <div>
+              <label class="field-label" for="rp-to">Sampai tanggal</label>
+              <input type="date" id="rp-to" class="input">
+            </div>
+            <div>
+              <label class="field-label" for="rp-status">Status</label>
+              <select id="rp-status" class="input">
+                <option value="semua">Semua status</option>
+                <option value="aktif">Sedang aktif (disetujui/dipinjam/terlambat)</option>
+                <option value="terlambat">Pernah terlambat</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="rp-user">Peminjam</label>
+              <select id="rp-user" class="input"><option value="semua">Semua peminjam</option></select>
+            </div>
+            <div>
+              <label class="field-label" for="rp-category">Kategori</label>
+              <select id="rp-category" class="input"><option value="semua">Semua kategori</option></select>
+            </div>
+            <div>
+              <label class="field-label" for="rp-item">Barang</label>
+              <select id="rp-item" class="input"><option value="semua">Semua barang</option></select>
+            </div>
+          </div>
+          <div style="margin-top: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8125rem; color: var(--c-ink-2);">
+            <span id="rp-count" aria-live="polite">Memuat data…</span>
+            <button type="button" class="chip" id="rp-reset" hidden>Hapus filter</button>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <section class="rp-kpis" aria-label="Ringkasan" data-skeleton>
+          <div class="rp-kpi"><div class="rp-kpi-value" id="k-total"><span class="skel"></span></div><div class="rp-kpi-label">Total transaksi</div><div class="rp-kpi-sub" id="k-total-sub">&nbsp;</div></div>
+          <div class="rp-kpi"><div class="rp-kpi-value" id="k-active"><span class="skel"></span></div><div class="rp-kpi-label">Sedang aktif</div><div class="rp-kpi-sub">&nbsp;</div></div>
+          <div class="rp-kpi"><div class="rp-kpi-value" id="k-done"><span class="skel"></span></div><div class="rp-kpi-label">Dikembalikan</div><div class="rp-kpi-sub" id="k-done-sub">&nbsp;</div></div>
+          <div class="rp-kpi is-danger"><div class="rp-kpi-value" id="k-late"><span class="skel"></span></div><div class="rp-kpi-label">Terlambat</div><div class="rp-kpi-sub">&nbsp;</div></div>
+          <div class="rp-kpi"><div class="rp-kpi-value" id="k-fail"><span class="skel"></span></div><div class="rp-kpi-label">Ditolak / batal</div><div class="rp-kpi-sub">termasuk kedaluwarsa</div></div>
+          <div class="rp-kpi"><div class="rp-kpi-value" id="k-units"><span class="skel"></span></div><div class="rp-kpi-label">Unit dipinjam</div><div class="rp-kpi-sub">&nbsp;</div></div>
+        </section>
+
+        <!-- Insights -->
+        <section class="rp-insights">
+          <div class="card rp-insight">
+            <h2>Sebaran status</h2>
+            <div id="rp-status-bars" data-skeleton>
+              <div class="skel skel-line" style="width: 90%;"></div>
+              <div class="skel skel-line" style="width: 70%;"></div>
+              <div class="skel skel-line" style="width: 80%;"></div>
+              <div class="skel skel-line" style="width: 50%;"></div>
+            </div>
+          </div>
+          <div class="card rp-insight">
+            <h2>Barang paling sering dipinjam</h2>
+            <ol class="rp-rank" id="rp-top-items" data-skeleton>
+              <li><span class="skel skel-line" style="width: 70%;"></span></li>
+              <li><span class="skel skel-line" style="width: 60%;"></span></li>
+              <li><span class="skel skel-line" style="width: 50%;"></span></li>
+            </ol>
+          </div>
+          <div class="card rp-insight">
+            <h2>Peminjam teraktif</h2>
+            <ol class="rp-rank" id="rp-top-users" data-skeleton>
+              <li><span class="skel skel-line" style="width: 70%;"></span></li>
+              <li><span class="skel skel-line" style="width: 60%;"></span></li>
+              <li><span class="skel skel-line" style="width: 50%;"></span></li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Detail table -->
+        <div class="card" style="padding: 0; margin-bottom: 1.25rem;">
+          <div style="overflow-x: auto;">
+            <table class="table rp-table" style="width: 100%; min-width: 960px;">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Peminjam</th>
+                  <th>Barang</th>
+                  <th>Periode</th>
+                  <th>Dikembalikan</th>
+                  <th>Status</th>
+                  <th>Disetujui</th>
+                  <th>Kondisi</th>
+                </tr>
+              </thead>
+              <tbody id="rp-body" data-skeleton aria-busy="true">
+                <tr><td colspan="8"><div class="skel skel-line" style="width: 92%;"></div></td></tr>
+                <tr><td colspan="8"><div class="skel skel-line" style="width: 86%;"></div></td></tr>
+                <tr><td colspan="8"><div class="skel skel-line" style="width: 90%;"></div></td></tr>
+                <tr><td colspan="8"><div class="skel skel-line" style="width: 80%;"></div></td></tr>
+                <tr><td colspan="8"><div class="skel skel-line" style="width: 88%;"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="rp-foot">
+            <span id="rp-page-info"></span>
+            <div class="rp-pager">
+              <button type="button" class="btn btn-secondary btn-sm" id="rp-prev" disabled>Sebelumnya</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="rp-next" disabled>Berikutnya</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div id="shell-bottombar-mobile"></div>
+  </div>
+
+  <script type="module" src="../assets/js/admin/reports.js"></script>
+</body>
+</html>
