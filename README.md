@@ -1,25 +1,16 @@
 # Pinjam.in
 
+**Nama:** Aditya Anandika Putra* · Vermita Princessa Br P**
+**NIM:** 3312601048* · 3312601049**
+**Kelas:** IF 1B Pagi
+
 Aplikasi peminjaman barang kelas (proyektor, kabel HDMI, mikrofon, dll.) untuk **Politeknik Negeri Batam**.
 Mahasiswa dan Dosen mengajukan booking, Dosen/Admin menyetujui, peminjam mengambil barang dengan foto bukti,
 lalu Admin mencatat pengembalian beserta kondisi barang.
 
 **Stack:** HTML + CSS + JavaScript (ES Modules, tanpa framework/build) · PHP native · MySQL (dikelola lewat phpMyAdmin).
-Aplikasi tetap **multipage**: setiap halaman adalah file `.html` sendiri.
 
 ---
-
-## Menjalankan di Laragon
-
-1. **Salin folder project** ke `C:\laragon\www\pinjamin` (nama folder harus `pinjamin`).
-2. Buka Laragon → klik **Start All** (Apache + MySQL).
-3. **Siapkan phpMyAdmin.** Kalau belum ada, tambahkan lewat *Menu → Tools → Quick add → phpMyAdmin*.
-   Buka `http://localhost/phpmyadmin` (user `root`, password kosong).
-4. Di phpMyAdmin buka tab **Import** → pilih file `database.sql` → klik **Go**.
-   File ini membuat database `pinjamin`, semua tabel, dan data contoh.
-5. Buka **http://localhost/pinjamin/**
-
-> Cek koneksi: buka `http://localhost/pinjamin/api/index.php?r=/health` → harus muncul `{"status":"ok","db":true,...}`.
 
 ### Akun demo
 
@@ -50,9 +41,6 @@ Semua pengaturan server ada di `api/config.php`:
 | `session_lifetime` | 7 hari | Lama sesi login |
 | `upload_max_bytes` | 3 MB | Batas ukuran foto |
 
-**Ganti nama folder?** Ubah `/pinjamin/` di dua tempat: `ErrorDocument` pada `.htaccess` dan `<base href>` pada `404.html`.
-Semua bagian lain otomatis mengikuti lokasi folder.
-
 ---
 
 ## Struktur folder
@@ -78,16 +66,3 @@ pinjamin/
 ├── uploads/              Foto barang, foto profil, bukti pengambilan (dibuat otomatis)
 └── storage/sessions/     File sesi login PHP (dibuat otomatis)
 ```
-
----
-
-## Masalah umum
-
-| Gejala | Solusi |
-|---|---|
-| "Tidak bisa terhubung ke database" | Pastikan MySQL di Laragon berjalan dan `database.sql` sudah di-import. Cek `api/config.php`. |
-| Halaman 404 / gaya berantakan | Pastikan folder bernama `pinjamin` dan dibuka lewat `http://localhost/pinjamin/`, bukan dengan membuka file langsung. |
-| Langsung kembali ke halaman login | Sesi habis atau cookie diblokir. Login ulang. |
-| Gagal unggah foto | Pastikan folder `uploads/` bisa ditulis oleh Apache. |
-
-Panduan teknis untuk pengembang dan agen AI ada di `CONTEXT.md` dan `AGENTS.md`.
