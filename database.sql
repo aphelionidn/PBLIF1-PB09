@@ -1,7 +1,16 @@
 -- =============================================================================
--- Pinjam.in — Skema database MySQL/MariaDB + data contoh
--- Import lewat phpMyAdmin: tab "Import" → pilih file ini → "Go".
--- Aman di-import ulang: semua tabel dihapus lalu dibuat kembali (data lama HILANG).
+-- Pinjam.in — Skema database + data contoh untuk Laragon
+-- Target   : Laragon Full 6.0 (MySQL 8.0.30, PHP 8.1) — juga jalan di MariaDB 10.4+
+-- Database : pinjamin  (user root, tanpa password — sama dengan api/config.php)
+--
+-- Cara import (phpMyAdmin di http://localhost/phpmyadmin):
+--   1. Laragon → "Start All" (Apache + MySQL harus hijau).
+--   2. Buka phpMyAdmin → tab "Import" (tidak perlu memilih/membuat database dulu).
+--   3. Pilih file database.sql ini → klik "Import"/"Go".
+-- Alternatif lewat Terminal Laragon:  mysql -u root < database.sql
+--
+-- Aman di-import ulang: database `pinjamin` dihapus lalu dibuat kembali
+-- (SEMUA data lama HILANG). Folder uploads/ tidak tersentuh.
 --
 -- Akun demo (semua password: password123)
 --   Admin      : admin@polibatam.ac.id        / NIP 198001012005011001
@@ -10,18 +19,14 @@
 --   Mahasiswa  : siti@students.polibatam.ac.id / NIM 4342201002
 -- =============================================================================
 
-CREATE DATABASE IF NOT EXISTS `pinjamin` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `pinjamin`;
-
 SET NAMES utf8mb4;
+SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
 SET time_zone = '+07:00';
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS `chat_message_reads`, `chat_messages`, `chats`,
-  `notification_reads`, `notifications`, `broadcasts`,
-  `loan_extensions`, `loan_history`, `loan_items`, `loans`,
-  `favorites`, `carts`, `items`, `categories`,
-  `activity_log`, `rules`, `users`;
+DROP DATABASE IF EXISTS `pinjamin`;
+CREATE DATABASE `pinjamin` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `pinjamin`;
 
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -267,6 +272,8 @@ CREATE TABLE `rules` (
 -- DATA CONTOH
 -- =============================================================================
 
+START TRANSACTION;
+
 -- Hash bcrypt untuk "password123"
 SET @pw = '$2y$10$LXcac0ae5S0Ov/O.NCjy5eG.qsTkVMPcNfCVUxN5rpytEbmVocIQS';
 
@@ -332,3 +339,5 @@ INSERT INTO `activity_log` (`user_id`, `actor`, `action`, `detail`, `target`, `a
   (NULL,     'Sistem',          'seed',            '4 akun dibuat', NULL,      DATE_SUB(NOW(), INTERVAL 13 DAY)),
   ('u-mhs2', 'Siti Aminah',     'booking_dibuat',  NULL,            'PJ-1046', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
   ('u-admin','Admin Pinjam.in', 'status_Disetujui',NULL,            'PJ-1047', DATE_SUB(NOW(), INTERVAL 20 HOUR));
+
+COMMIT;

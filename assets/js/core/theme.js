@@ -339,4 +339,27 @@
 
   Theme.init()
   window.Theme = Theme
+
+  // ---------- Sidebar desktop: status ciut ----------
+  // Dipasang sebagai class di <html> sebelum halaman tampil, sehingga lebar sidebar dan
+  // padding konten utama sudah benar sejak frame pertama (sebelum auth.js merender sidebar).
+  const SIDEBAR_KEY = 'pinjamin.sidebar_collapsed'
+  function syncSidebarState() {
+    let collapsed = false
+    try {
+      collapsed = localStorage.getItem(SIDEBAR_KEY) === 'true'
+    } catch (e) {
+      collapsed = false
+    }
+    root.classList.toggle('sidebar-collapsed', collapsed)
+  }
+  syncSidebarState()
+  // Halaman hasil prerender / back-forward cache bisa membawa status lama:
+  // sinkronkan lagi tepat saat halaman benar-benar ditampilkan.
+  document.addEventListener('prerenderingchange', syncSidebarState)
+  window.addEventListener('pagereveal', syncSidebarState)
+  window.addEventListener('pageshow', syncSidebarState)
+  window.addEventListener('storage', (e) => {
+    if (e.key === SIDEBAR_KEY) syncSidebarState()
+  })
 })()

@@ -46,6 +46,11 @@ framework PHP (Laravel, CodeIgniter), Composer, atau ORM.
   Komponen di `components.css`; gaya khusus halaman di `<style>` halaman tersebut.
 - **Tanpa animasi**: tidak ada fade-in, slide-in, stagger, transisi halaman, maupun `transition` CSS.
   Efek hover/fokus berubah instan. Yang boleh bergerak hanya indikator loading (shimmer skeleton dan spinner).
+- Pengecualian: `@view-transition { navigation: auto }` di `components.css` dengan **semua animasi dimatikan**.
+  Gunanya menahan tampilan lama sampai halaman baru siap (mencegah sidebar berkedip), bukan efek visual.
+- Status sidebar diciutkan disimpan sebagai class `sidebar-collapsed` di `<html>` oleh `theme.js` (sebelum
+  halaman tampil). Jangan memindahkannya kembali ke elemen sidebar. Setelah render pertama, perbarui data pengguna
+  di shell dengan `Auth.updateShellUser()`, jangan memanggil `renderShell()` berulang.
 
 ---
 

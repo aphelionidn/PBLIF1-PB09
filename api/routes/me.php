@@ -9,16 +9,25 @@ route('GET', '/me', function () {
 route('PUT', '/me', function () {
     $u = need();
     $b = body();
-    $nama = str_in($b, 'nama', 100);
-    if (mb_strlen($nama) < 3) fail(400, 'Nama minimal 3 karakter.');
-    $hp = str_in($b, 'hp');
-    if ($hp !== '' && !preg_match('/^\+?[0-9 ]{8,16}$/', $hp)) fail(400, 'Nomor HP tidak valid.');
-    $kota = str_in($b, 'kota', 40);
+    // Hanya field yang dikirim yang diubah, sehingga ganti foto tidak perlu mengirim nama/HP/kota.
+    $nama = $u['nama'];
+    if (array_key_exists('nama', $b)) {
+        $nama = str_in($b, 'nama', 100);
+        if (mb_strlen($nama) < 3) fail(400, 'Nama minimal 3 karakter.');
+    }
+    $hp = $u['hp'];
+    if (array_key_exists('hp', $b)) {
+        $hp = str_in($b, 'hp');
+        if ($hp !== '' && !preg_match('/^\+?[0-9 ]{8,16}$/', $hp)) fail(400, 'Nomor HP tidak valid.');
+    }
+    $kota = array_key_exists('kota', $b) ? str_in($b, 'kota', 40) : $u['kota'];
     // `foto` boleh dikosongkan ("") untuk menghapus foto profil; tidak dikirim = tidak diubah.
     $foto = array_key_exists('foto', $b) ? stored_path(str_in($b, 'foto', 600)) : $u['foto'];
 
     q('UPDATE users SET nama = ?, hp = ?, kota = ?, foto = ? WHERE id = ?', [$nama, $hp, $kota, $foto, $u['id']]);
-    log_activity(['userId' => $u['id'], 'actor' => $nama, 'action' => 'profil_diubah']);
+    $onlyFoto = !array_diff(array_keys($b), ['foto']);
+    log_activity(['userId' => $u['id'], 'actor' => $nama, 'action' => 'profil_diubah',
+        'detail' => $onlyFoto ? ($foto === '' ? 'Foto profil dihapus' : 'Foto profil diganti') : null]);
     return ['user' => public_user(row('SELECT * FROM users WHERE id = ?', [$u['id']]))];
 });
 

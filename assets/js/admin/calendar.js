@@ -117,10 +117,12 @@ function renderCalendar() {
         ${days.map((d) => {
           const used = usedOn(item.id, d)
           const heatCls = getHeatClass(used, item.stok_total)
+          // Tampilkan "tersedia/total", sama seperti kartu di katalog.
+          const avail = Math.max(0, item.stok_total - used)
           return `
             <td style="padding: 0;">
-              <button type="button" class="cal-cell ${heatCls}" data-item-id="${item.id}" data-date="${d}">
-                ${used}/${item.stok_total}
+              <button type="button" class="cal-cell ${heatCls}" data-item-id="${item.id}" data-date="${d}" title="${avail} dari ${item.stok_total} unit tersedia">
+                ${avail}/${item.stok_total}
               </button>
             </td>
           `

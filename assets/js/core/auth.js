@@ -9,6 +9,54 @@ import { url, homeFor } from './routes.js'
 import './skeleton.js'
 import { preloadPages } from './preload.js'
 
+// Posisi scroll menu sidebar disimpan per tab, agar menu bawah tidak "lompat" ke atas saat pindah halaman.
+const NAV_SCROLL_KEY = 'pinjamin.sidebar_scroll'
+
+function restoreNavScroll() {
+  const nav = document.getElementById('sidebar-nav-list')
+  if (!nav) return
+  let top = 0
+  try {
+    top = Number(sessionStorage.getItem(NAV_SCROLL_KEY)) || 0
+  } catch {
+    top = 0
+  }
+  nav.scrollTop = top
+}
+
+function bindNavScroll() {
+  const nav = document.getElementById('sidebar-nav-list')
+  if (!nav) return
+  nav.addEventListener('scroll', () => {
+    try {
+      sessionStorage.setItem(NAV_SCROLL_KEY, String(Math.round(nav.scrollTop)))
+    } catch {
+      // sessionStorage tidak tersedia: posisi cukup tidak diingat
+    }
+  }, { passive: true })
+}
+
+let navLifecycleBound = false
+function bindNavLifecycle() {
+  if (navLifecycleBound) return
+  navLifecycleBound = true
+  // Halaman prerender memakai salinan sessionStorage saat dirender; pakai nilai terbaru ketika dibuka.
+  document.addEventListener('prerenderingchange', restoreNavScroll)
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) restoreNavScroll()
+  })
+}
+
+function initials(name) {
+  return (name || 'Pengguna')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase() || 'U'
+}
+
 export const Auth = {
   getUser() {
     try {
@@ -149,13 +197,7 @@ export const Auth = {
     const userNimNip = safeUser.nim_nip || ''
     const userRoleDisplay = userNimNip ? `${userRole} · ${userNimNip}` : userRole
 
-    const userInitials = userName
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0])
-      .join('')
-      .toUpperCase() || 'U'
+    const userInitials = initials(userName)
 
     // 1. Sidebar injection
     const sidebarContainer = document.getElementById('shell-sidebar')
@@ -218,6 +260,10 @@ export const Auth = {
           </nav>
         </aside>
       `
+      // Langsung dalam task yang sama (sebelum frame berikutnya) agar tidak terlihat lompat.
+      restoreNavScroll()
+      bindNavScroll()
+      bindNavLifecycle()
     }
 
     // 2. Desktop top bar
@@ -304,17 +350,17 @@ export const Auth = {
       extraNav.map((n) => n.href),
     )
 
-    // Toggle sidebar collapse
+    // Toggle sidebar collapse — status ada di <html class="sidebar-collapsed"> (lihat theme.js)
     const sidebarToggle = document.getElementById('sidebar-toggle')
     if (sidebarToggle) {
-      const sidebar = document.getElementById('sidebar')
-      // Restore collapsed state
-      if (localStorage.getItem('pinjamin.sidebar_collapsed') === 'true') {
-        sidebar.classList.add('is-collapsed')
-      }
       sidebarToggle.addEventListener('click', () => {
-        sidebar.classList.toggle('is-collapsed')
-        localStorage.setItem('pinjamin.sidebar_collapsed', sidebar.classList.contains('is-collapsed'))
+        const collapsed = !document.documentElement.classList.contains('sidebar-collapsed')
+        document.documentElement.classList.toggle('sidebar-collapsed', collapsed)
+        try {
+          localStorage.setItem('pinjamin.sidebar_collapsed', String(collapsed))
+        } catch {
+          // penyimpanan penuh/diblokir: status hanya berlaku di halaman ini
+        }
       })
     }
 
@@ -350,6 +396,38 @@ export const Auth = {
         if (!document.hidden) this.syncBadges()
       }, 10000)
     }
+  },
+
+  /**
+   * Perbarui nama/foto pengguna di sidebar tanpa merender ulang shell
+   * (render ulang mereset scroll menu dan badge).
+   */
+  updateShellUser(user) {
+    const u = (user && (user.user || user.me)) ? (user.user || user.me) : (user || {})
+    const card = document.getElementById('user-profile-btn')
+    if (!card) return
+    const name = u.nama || 'Pengguna'
+    const roleText = u.nim_nip ? `${u.role || 'Mahasiswa'} · ${u.nim_nip}` : (u.role || 'Mahasiswa')
+    card.title = `Buka Profil (${name})`
+
+    const avatar = card.querySelector('.avatar')
+    if (avatar) {
+      if (u.foto) {
+        const img = document.createElement('img')
+        img.src = u.foto
+        img.alt = name
+        avatar.replaceChildren(img)
+      } else {
+        avatar.textContent = initials(name)
+      }
+    }
+    const nameEl = card.querySelector('.sidebar-user-name')
+    if (nameEl) {
+      nameEl.textContent = name
+      nameEl.title = name
+    }
+    const roleEl = card.querySelector('.sidebar-user-role')
+    if (roleEl) roleEl.textContent = roleText
   },
 
   /**

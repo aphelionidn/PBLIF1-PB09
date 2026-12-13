@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       user = u
       localStorage.setItem('pinjamin.user', JSON.stringify(u))
       populateUserData(user)
-      Auth.renderShell('profile', user)
+      Auth.updateShellUser(user)
     }
   } catch {
     // fallback to stored user
@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       user = u
       localStorage.setItem('pinjamin.user', JSON.stringify(user))
       populateUserData(user)
-      Auth.renderShell('profile', user)
+      Auth.updateShellUser(user)
       showToast('Profil berhasil diperbarui', 'success')
       editModal.classList.remove('is-open')
     } catch (err) {
@@ -123,65 +123,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   })
 
-  // Photo upload with canvas center-crop
-  const fileInput = document.getElementById('avatar-file-input')
-  const uploadBtn = document.getElementById('btn-upload-photo')
-  const changeAvatarBtn = document.getElementById('change-avatar-btn')
-  const removePhotoBtn = document.getElementById('btn-remove-photo')
-
-  uploadBtn?.addEventListener('click', () => fileInput.click())
-  changeAvatarBtn?.addEventListener('click', () => fileInput.click())
-
-  fileInput?.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    fileInput.value = ''
-
-    uploadBtn.disabled = true
-    showToast('Memproses foto…', 'info')
-
-    try {
-      const croppedBase64 = await centerCropImage(file, 240, 240)
-      const res = await api('/photos', {
-        method: 'POST',
-        body: { dataUrl: croppedBase64, purpose: 'avatar' },
-      }).catch(() => null)
-
-      const photoUrl = (res && res.url) ? res.url : croppedBase64
-      const resPut = await api('/me', {
-        method: 'PUT',
-        body: { foto: photoUrl },
-      })
-      const u = (resPut && (resPut.user || resPut.me)) ? (resPut.user || resPut.me) : { ...user, foto: photoUrl }
-      user = u
-      localStorage.setItem('pinjamin.user', JSON.stringify(user))
-      populateUserData(user)
-      Auth.renderShell('profile', user)
-      showToast('Foto profil diperbarui', 'success')
-    } catch (err) {
-      showToast(err.message || 'Gagal mengunggah foto', 'danger')
-    } finally {
-      uploadBtn.disabled = false
-    }
-  })
-
-  removePhotoBtn?.addEventListener('click', async () => {
-    if (!confirm('Hapus foto profil?')) return
-    try {
-      const resPut = await api('/me', {
-        method: 'PUT',
-        body: { foto: '' },
-      })
-      const u = (resPut && (resPut.user || resPut.me)) ? (resPut.user || resPut.me) : { ...user, foto: '' }
-      user = u
-      localStorage.setItem('pinjamin.user', JSON.stringify(user))
-      populateUserData(user)
-      Auth.renderShell('profile', user)
-      showToast('Foto profil dihapus', 'success')
-    } catch (err) {
-      showToast(err.message || 'Gagal menghapus foto', 'danger')
-    }
-  })
+  initAvatarControls()
 
   // Appearance: theme mode, wallpaper, blur & glass panels
   initAppearanceSettings()
@@ -206,16 +148,139 @@ function populateUserData(u) {
   document.getElementById('meta-kota').textContent = u.kota || '—'
 
   const avatarBox = document.getElementById('profile-avatar-box')
-  const removeBtn = document.getElementById('btn-remove-photo')
+  const removeItem = document.getElementById('avatar-menu-remove')
+  const changeItem = document.getElementById('avatar-menu-change')
 
   if (u.foto) {
-    avatarBox.innerHTML = `<img src="${u.foto}" alt="${u.nama}">`
-    removeBtn.style.display = 'inline-flex'
+    const img = document.createElement('img')
+    img.src = u.foto
+    img.alt = u.nama || 'Foto profil'
+    avatarBox.replaceChildren(img)
   } else {
     const initials = (u.nama || 'U').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
     avatarBox.textContent = initials
-    removeBtn.style.display = 'none'
   }
+  if (removeItem) removeItem.hidden = !u.foto
+  if (changeItem) changeItem.innerHTML = `${renderIcon('camera', { size: 16 })}<span>${u.foto ? 'Ganti foto' : 'Unggah foto'}</span>`
+}
+
+/** Simpan perubahan profil dari respons server ke state, cache, dan tampilan. */
+function applyUser(u) {
+  user = u
+  localStorage.setItem('pinjamin.user', JSON.stringify(user))
+  populateUserData(user)
+  Auth.updateShellUser(user)
+}
+
+/**
+ * Satu tombol foto profil (ikon pensil di avatar) → menu Ganti/Hapus.
+ * Ganti foto: pilih file → pratinjau potongan tengah → Simpan → unggah ke /photos → PUT /me { foto }.
+ */
+function initAvatarControls() {
+  const fileInput = document.getElementById('avatar-file-input')
+  const trigger = document.getElementById('change-avatar-btn')
+  const menu = document.getElementById('avatar-menu')
+  const changeItem = document.getElementById('avatar-menu-change')
+  const removeItem = document.getElementById('avatar-menu-remove')
+  const modal = document.getElementById('avatar-preview-modal')
+  const previewImg = document.getElementById('avatar-preview-img')
+  const saveBtn = document.getElementById('save-avatar-btn')
+  if (!fileInput || !trigger || !menu || !modal) return
+
+  removeItem.innerHTML = `${renderIcon('trash', { size: 16 })}<span>Hapus foto</span>`
+  let pendingDataUrl = ''
+  let saving = false
+
+  const openMenu = () => {
+    menu.hidden = false
+    trigger.setAttribute('aria-expanded', 'true')
+    changeItem.focus()
+  }
+  const closeMenu = (refocus = false) => {
+    if (menu.hidden) return
+    menu.hidden = true
+    trigger.setAttribute('aria-expanded', 'false')
+    if (refocus) trigger.focus()
+  }
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation()
+    if (menu.hidden) openMenu()
+    else closeMenu()
+  })
+  document.addEventListener('click', (e) => {
+    if (!menu.contains(e.target)) closeMenu()
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    if (modal.classList.contains('is-open')) closeModal()
+    else closeMenu(true)
+  })
+
+  changeItem.addEventListener('click', () => {
+    closeMenu()
+    fileInput.click()
+  })
+
+  removeItem.addEventListener('click', async () => {
+    closeMenu()
+    if (!confirm('Hapus foto profil?')) return
+    try {
+      const res = await api('/me', { method: 'PUT', body: { foto: '' } })
+      applyUser(res.user)
+      showToast('Foto profil dihapus', 'success')
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus foto profil', 'danger')
+    }
+  })
+
+  function closeModal() {
+    if (saving) return
+    modal.classList.remove('is-open')
+    pendingDataUrl = ''
+    previewImg.removeAttribute('src')
+  }
+  document.getElementById('close-avatar-preview-btn')?.addEventListener('click', closeModal)
+  document.getElementById('cancel-avatar-preview-btn')?.addEventListener('click', closeModal)
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0]
+    fileInput.value = ''
+    if (!file) return
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
+      showToast('Foto harus berformat JPG, PNG, atau WebP', 'danger')
+      return
+    }
+    try {
+      pendingDataUrl = await centerCropImage(file, 320, 320)
+      previewImg.src = pendingDataUrl
+      modal.classList.add('is-open')
+      saveBtn.focus()
+    } catch {
+      showToast('Gagal membaca gambar. Coba file lain.', 'danger')
+    }
+  })
+
+  saveBtn.addEventListener('click', async () => {
+    if (!pendingDataUrl || saving) return
+    saving = true
+    saveBtn.disabled = true
+    saveBtn.textContent = 'Menyimpan…'
+    try {
+      const uploaded = await api('/photos', { method: 'POST', body: { dataUrl: pendingDataUrl, kind: 'avatar' } })
+      const res = await api('/me', { method: 'PUT', body: { foto: uploaded.url } })
+      applyUser(res.user)
+      saving = false
+      closeModal()
+      showToast('Foto profil diperbarui', 'success')
+    } catch (err) {
+      showToast(err.message || 'Gagal mengunggah foto profil', 'danger')
+    } finally {
+      saving = false
+      saveBtn.disabled = false
+      saveBtn.textContent = 'Simpan Foto'
+    }
+  })
 }
 
 /**

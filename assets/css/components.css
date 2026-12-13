@@ -263,7 +263,7 @@ img, svg {
   }
 }
 
-.sidebar.is-collapsed {
+html.sidebar-collapsed .sidebar {
   width: 88px;
 }
 
@@ -278,7 +278,7 @@ img, svg {
   padding: 0.75rem;
 }
 
-.sidebar.is-collapsed .sidebar-panel {
+html.sidebar-collapsed .sidebar .sidebar-panel {
   padding: 0.5rem;
 }
 
@@ -290,7 +290,7 @@ img, svg {
   padding: 0.25rem;
 }
 
-.sidebar.is-collapsed .sidebar-brand {
+html.sidebar-collapsed .sidebar .sidebar-brand {
   flex-direction: column;
   gap: 0.75rem;
 }
@@ -322,21 +322,13 @@ img, svg {
   overflow-y: auto;
   overflow-x: hidden;
   flex: 1;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--c-border) 80%, transparent) transparent;
+  min-height: 0;
+  /* Scrollbar disembunyikan; menu tetap bisa di-scroll (roda mouse, sentuh, keyboard). */
+  scrollbar-width: none;
 }
 
 .sidebar-nav::-webkit-scrollbar {
-  width: 4px;
-}
-
-.sidebar-nav::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sidebar-nav::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--c-border) 80%, transparent);
-  border-radius: 4px;
+  display: none;
 }
 
 .sidebar-link {
@@ -391,10 +383,40 @@ html.dark .sidebar-link.is-active,
   line-height: 1;
 }
 
-.sidebar.is-collapsed .sidebar-link-text,
-.sidebar.is-collapsed .sidebar-section-title,
-.sidebar.is-collapsed .sidebar-user-meta {
+html.sidebar-collapsed .sidebar .sidebar-link-text,
+html.sidebar-collapsed .sidebar .sidebar-section-title,
+html.sidebar-collapsed .sidebar .sidebar-user-meta {
   display: none;
+}
+
+/* Mode diciutkan: semua isi diposisikan di tengah jalur sempit (±46px) agar tidak keluar panel. */
+html.sidebar-collapsed .sidebar .sidebar-link {
+  justify-content: center;
+  padding: 0;
+}
+
+html.sidebar-collapsed .sidebar .sidebar-link-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  font-size: 0;
+  box-shadow: 0 0 0 2px var(--c-surface);
+}
+
+html.sidebar-collapsed .sidebar .sidebar-user-card {
+  justify-content: center;
+  padding: 0.25rem 0;
+  background-color: transparent;
+}
+
+html.sidebar-collapsed .sidebar .sidebar-user-card .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 0.875rem;
 }
 
 .sidebar-section-title {
@@ -413,6 +435,7 @@ html.dark .sidebar-link.is-active,
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  flex-shrink: 0;
   padding-top: 0.75rem;
   border-top: 1px solid var(--c-border);
 }
@@ -458,10 +481,37 @@ html.dark .sidebar-link.is-active,
   .app-main {
     padding-left: 264px;
   }
-  .sidebar.is-collapsed + .app-main,
-  #shell-sidebar:has(.sidebar.is-collapsed) + .app-main {
+  html.sidebar-collapsed .app-main {
     padding-left: 88px;
   }
+
+  /* Sebelum auth.js mengisi sidebar, tampilkan panel kosong berukuran sama agar tidak "hilang". */
+  #shell-sidebar:empty::before {
+    content: '';
+    position: fixed;
+    z-index: 30;
+    inset-block: 0.75rem;
+    left: 0.75rem;
+    width: calc(264px - 1.5rem);
+    background-color: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-xl);
+  }
+  html.sidebar-collapsed #shell-sidebar:empty::before {
+    width: calc(88px - 1.5rem);
+  }
+}
+
+/* Pindah halaman: browser menahan tampilan lama sampai halaman baru siap ditampilkan,
+   lalu langsung menukarnya. Semua animasi dimatikan — ini bukan efek transisi. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation: none !important;
 }
 
 /* Top Headers */
