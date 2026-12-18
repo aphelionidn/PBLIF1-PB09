@@ -124,4 +124,60 @@ document.addEventListener('DOMContentLoaded', () => {
       btnText.textContent = 'Masuk'
     }
   })
+
+  // Reset password modal (gimik UI)
+  const resetModal = document.getElementById('reset-pw-modal')
+  const resetForm = document.getElementById('reset-pw-form')
+  const resetEmailInput = document.getElementById('reset-email')
+  const resetEmailError = document.getElementById('reset-email-error')
+
+  const clearResetError = () => {
+    resetEmailError.style.display = 'none'
+    resetEmailInput.classList.remove('input-error')
+  }
+
+  const closeResetModal = () => {
+    resetModal.classList.remove('is-open')
+    clearResetError()
+  }
+
+  document.getElementById('reset-pw-btn')?.addEventListener('click', () => {
+    clearResetError()
+    const currentId = idInput.value.trim()
+    resetEmailInput.value = currentId.includes('@') ? currentId : ''
+    resetModal.classList.add('is-open')
+    resetEmailInput.focus()
+  })
+
+  document.getElementById('close-reset-modal-btn')?.addEventListener('click', closeResetModal)
+  document.getElementById('cancel-reset-modal-btn')?.addEventListener('click', closeResetModal)
+  resetModal?.addEventListener('click', (e) => {
+    if (e.target === resetModal) closeResetModal()
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && resetModal?.classList.contains('is-open')) closeResetModal()
+  })
+
+  resetForm?.addEventListener('submit', (e) => {
+    e.preventDefault()
+    clearResetError()
+
+    const email = resetEmailInput.value.trim()
+    if (!email) {
+      resetEmailError.textContent = 'Email wajib diisi.'
+      resetEmailError.style.display = 'flex'
+      resetEmailInput.classList.add('input-error')
+      return
+    }
+    if (!isCampusEmail(email)) {
+      resetEmailError.textContent = 'Gunakan email resmi @polibatam.ac.id.'
+      resetEmailError.style.display = 'flex'
+      resetEmailInput.classList.add('input-error')
+      return
+    }
+
+    closeResetModal()
+    resetForm.reset()
+    showToast(`Jika akun ${email} terdaftar, tautan reset password telah dikirim.`, 'success')
+  })
 })
