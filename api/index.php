@@ -35,7 +35,7 @@ function route(string $method, string $pattern, callable $handler): void
     $ROUTES[] = [$method, $regex, $handler];
 }
 
-foreach (['system', 'auth', 'me', 'users', 'photos', 'state', 'loans', 'catalog', 'notifs', 'chats', 'admin'] as $file) {
+foreach (['system', 'auth', 'me', 'users', 'photos', 'state', 'loans', 'catalog', 'notifs', 'admin'] as $file) {
     require __DIR__ . "/routes/$file.php";
 }
 

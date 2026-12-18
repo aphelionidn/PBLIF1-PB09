@@ -122,7 +122,7 @@ export const Auth = {
 
   /**
    * Render universal Shell (Sidebar + Headers + Mobile Bottom Nav)
-   * @param {string} activePage - e.g. 'catalog', 'myloans', 'notifications', 'tolong', 'profile', 'admin-dashboard', 'admin-items', 'queue', 'admin-returns', 'admin-users', 'admin-calendar', 'admin-activity', 'admin-notifs', 'admin-rules'
+   * @param {string} activePage - e.g. 'catalog', 'myloans', 'notifications', 'profile', 'admin-dashboard', 'admin-items', 'queue', 'admin-returns', 'admin-users', 'admin-calendar', 'admin-activity', 'admin-notifs', 'admin-rules'
    * @param {Object} [user] - Authenticated user object
    */
   renderShell(activePage, user) {
@@ -140,7 +140,6 @@ export const Auth = {
         { id: 'catalog', label: 'Beranda (Katalog)', short: 'Beranda', href: url('catalog'), icon: 'home' },
         { id: 'myloans', label: 'Peminjaman Saya', short: 'Pinjaman', href: url('myLoans'), icon: 'calendar' },
         { id: 'notifications', label: 'Notifikasi', short: 'Notifikasi', href: url('notifications'), icon: 'bell', badgeKey: 'notifs' },
-        { id: 'tolong', label: 'Tolong.in', short: 'Tolong', href: url('tolong'), icon: 'mail', badgeKey: 'chats' },
         { id: 'profile', label: 'Profil', short: 'Profil', href: url('profile'), icon: 'user' },
       ]
     } else if (role === 'Dosen') {
@@ -149,7 +148,6 @@ export const Auth = {
         { id: 'queue', label: 'Persetujuan', short: 'Setujui', href: url('queue'), icon: 'clipboard' },
         { id: 'myloans', label: 'Peminjaman Saya', short: 'Pinjaman', href: url('myLoans'), icon: 'calendar' },
         { id: 'notifications', label: 'Notifikasi', short: 'Notifikasi', href: url('notifications'), icon: 'bell', badgeKey: 'notifs' },
-        { id: 'tolong', label: 'Tolong.in', short: 'Tolong', href: url('tolong'), icon: 'mail', badgeKey: 'chats' },
         { id: 'profile', label: 'Profil', short: 'Profil', href: url('profile'), icon: 'user' },
       ]
     } else if (role === 'Admin') {
@@ -161,7 +159,6 @@ export const Auth = {
         { id: 'admin-users', label: 'Pengguna', short: 'Pengguna', href: url('adminUsers'), icon: 'users' },
       ]
       extraNav = [
-        { id: 'tolong', label: 'Tolong.in', short: 'Tolong', href: url('tolong'), icon: 'mail', badgeKey: 'chats' },
         { id: 'admin-calendar', label: 'Kalender', short: 'Kalender', href: url('adminCalendar'), icon: 'calendar' },
         { id: 'admin-activity', label: 'Aktivitas', short: 'Aktivitas', href: url('adminActivity'), icon: 'clock' },
         { id: 'admin-reports', label: 'Laporan', short: 'Laporan', href: url('adminReports'), icon: 'report' },
@@ -178,7 +175,6 @@ export const Auth = {
       myloans: 'Peminjaman Saya',
       queue: role === 'Dosen' ? 'Persetujuan' : 'Kelola Pengajuan',
       notifications: 'Notifikasi',
-      tolong: 'Tolong.in (Bantuan)',
       profile: 'Profil Pengguna',
       'admin-dashboard': 'Dashboard Admin',
       'admin-items': 'Kelola Inventaris Barang',
@@ -431,27 +427,15 @@ export const Auth = {
   },
 
   /**
-   * Sync unread notification and chat badges
+   * Sync unread notification badges
    */
   async syncBadges() {
     try {
       const state = await api('/state').catch(() => null)
       if (!state) return
 
-      const me = state.me || this.getUser()
       const notifs = state.notifs || []
-      const chats = state.chats || []
-
       const unreadNotifs = notifs.filter((n) => !n.read).length
-      let unreadChats = 0
-      if (me) {
-        unreadChats = chats.reduce((acc, c) => {
-          const unreadMsgs = (c.messages || []).filter(
-            (m) => m.userId !== me.id && !(m.readBy || []).includes(me.id)
-          ).length
-          return acc + (unreadMsgs > 0 ? 1 : 0)
-        }, 0)
-      }
 
       // Update notif badges
       const notifBadges = ['badge-notifs', 'top-bell-badge', 'mobile-bell-badge', 'mobile-badge-notifs']
@@ -460,20 +444,6 @@ export const Auth = {
         if (el) {
           if (unreadNotifs > 0) {
             el.textContent = unreadNotifs > 99 ? '99+' : unreadNotifs
-            el.style.display = 'inline-flex'
-          } else {
-            el.style.display = 'none'
-          }
-        }
-      })
-
-      // Update chat badges
-      const chatBadges = ['badge-chats', 'mobile-badge-chats']
-      chatBadges.forEach((id) => {
-        const el = document.getElementById(id)
-        if (el) {
-          if (unreadChats > 0) {
-            el.textContent = unreadChats > 99 ? '99+' : unreadChats
             el.style.display = 'inline-flex'
           } else {
             el.style.display = 'none'

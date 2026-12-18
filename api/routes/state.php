@@ -20,7 +20,6 @@ route('GET', '/state', function () {
         'loans'        => $u['role'] === 'Mahasiswa' ? fetch_loans('l.user_id = ?', [$u['id']]) : fetch_loans(),
         'notifs'       => notifs_for($u),
         'rules'        => rules(),
-        'chats'        => fetch_chats($u),
         'today'        => today(),
         'me'           => public_user($u),
         'cart'         => cart_of($u),

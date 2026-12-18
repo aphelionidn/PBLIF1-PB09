@@ -111,7 +111,6 @@ route('GET', '/admin/dump', function () {
         'loans'        => fetch_loans(),
         'rules'        => rules(),
         'activity'     => array_map('activity_json', rows('SELECT * FROM activity_log ORDER BY at DESC, id DESC')),
-        'chats'        => fetch_chats($me),
         'broadcasts'   => broadcasts_json($me),
     ];
 });

@@ -17,7 +17,6 @@ export const ROUTES = {
   catalog: 'pages/catalog.html',
   myLoans: 'pages/my-loans.html',
   notifications: 'pages/notifications.html',
-  tolong: 'pages/tolong.html',
   profile: 'pages/profile.html',
   queue: 'pages/queue.html',
 

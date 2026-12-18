@@ -88,7 +88,7 @@ route('POST', '/admin/users/:id/password', function ($p) {
     return ['ok' => true];
 });
 
-// Hapus akun beserta data pribadinya (notifikasi, tiket, peminjaman — lewat ON DELETE CASCADE).
+// Hapus akun beserta data pribadinya (notifikasi, peminjaman — lewat ON DELETE CASCADE).
 route('DELETE', '/admin/users/:id', function ($p) {
     $me = need(['Admin']);
     $t = find_user_or_404($p['id']);

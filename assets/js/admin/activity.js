@@ -32,11 +32,6 @@ export const ACTION_LABEL = {
   perpanjangan_ditolak: 'Perpanjangan ditolak',
   notifikasi_global: 'Notifikasi global',
   notifikasi_dihapus: 'Notifikasi dihapus',
-  tiket_dibuat: 'Tiket dibuat',
-  tiket_dibalas: 'Tiket dibalas',
-  tiket_ditutup: 'Tiket ditutup',
-  tiket_dibuka: 'Tiket dibuka',
-  tiket_dihapus: 'Tiket dihapus',
 }
 
 function actionLabel(a) {
@@ -50,8 +45,7 @@ function getTone(a) {
   if (a === 'login' || a === 'logout') return 'pill-blue'
   if (a.startsWith('barang') || a.startsWith('kategori') || a.startsWith('aturan')) return 'pill-orange'
   if (a.startsWith('akun') || a === 'password_direset' || a === 'notifikasi_global' || a === 'notifikasi_dihapus' || a === 'foto_diunggah') return 'pill-green'
-  if (a === 'tiket_dihapus' || a === 'akun_dihapus') return 'pill-red'
-  if (a.startsWith('tiket')) return 'pill-blue'
+  if (a === 'akun_dihapus') return 'pill-red'
   return 'pill-gray'
 }
 

@@ -256,47 +256,6 @@ function notifs_for(array $u): array
     ]), $list);
 }
 
-/** Tiket Tolong.in: Admin melihat semua, pengguna lain hanya miliknya. */
-function fetch_chats(array $u, ?string $onlyId = null): array
-{
-    $where = [];
-    $params = [];
-    if ($u['role'] !== 'Admin') { $where[] = 'c.user_id = ?'; $params[] = $u['id']; }
-    if ($onlyId) { $where[] = 'c.id = ?'; $params[] = $onlyId; }
-    $sql = 'SELECT c.*, u.nama AS user_nama, u.role AS user_role FROM chats c JOIN users u ON u.id = c.user_id'
-         . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY c.at DESC, c.id DESC';
-    $chats = rows($sql, $params);
-    if (!$chats) return [];
-    $ids = array_column($chats, 'id');
-    $ph = in_list($ids);
-
-    $reads = [];
-    foreach (rows("SELECT r.message_id, r.user_id FROM chat_message_reads r JOIN chat_messages m ON m.id = r.message_id
-                   WHERE m.chat_id IN ($ph)", $ids) as $r) {
-        $reads[$r['message_id']][] = $r['user_id'];
-    }
-    $msgs = [];
-    foreach (rows("SELECT * FROM chat_messages WHERE chat_id IN ($ph) ORDER BY at, id", $ids) as $m) {
-        $msgs[$m['chat_id']][] = [
-            'id' => $m['id'], 'userId' => $m['user_id'], 'by' => $m['by_name'], 'role' => $m['role'],
-            'text' => $m['text'], 'at' => iso($m['at']), 'readBy' => $reads[$m['id']] ?? [],
-        ];
-    }
-    return array_map(fn ($c) => without_nulls([
-        'id'        => $c['id'],
-        'subject'   => $c['subject'],
-        'userId'    => $c['user_id'],
-        'by'        => $c['user_nama'],
-        'role'      => $c['user_role'],
-        'status'    => $c['status'],
-        'at'        => iso($c['at']),
-        'updatedAt' => iso($c['updated_at']),
-        'closedAt'  => iso($c['closed_at']),
-        'closedBy'  => $c['closed_by'],
-        'messages'  => $msgs[$c['id']] ?? [],
-    ]), $chats);
-}
-
 function favorites_of(array $u): ?array
 {
     if ((int) $u['favorites_saved'] !== 1) return null; // null = klien boleh memigrasikan favorit lokal
