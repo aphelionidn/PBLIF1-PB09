@@ -48,10 +48,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('form-user-id').value = ''
     document.getElementById('form-user-name').value = ''
     document.getElementById('form-user-nim').value = ''
+    document.getElementById('form-user-kelas').value = ''
     document.getElementById('form-user-email').value = ''
     document.getElementById('form-user-role').value = 'Mahasiswa'
     document.getElementById('form-user-pw').value = ''
     document.getElementById('form-user-pw').required = true
+    const pwReq = document.getElementById('pw-req-mark')
+    if (pwReq) pwReq.style.display = 'inline'
     userModal.classList.add('is-open')
   })
 
@@ -64,6 +67,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const id = document.getElementById('form-user-id').value
     const nama = document.getElementById('form-user-name').value.trim()
     const nim_nip = document.getElementById('form-user-nim').value.trim()
+    const kelas = document.getElementById('form-user-kelas').value.trim()
     const email = document.getElementById('form-user-email').value.trim()
     const role = document.getElementById('form-user-role').value
     const password = document.getElementById('form-user-pw').value
@@ -94,7 +98,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Edit user
         await api(`/users/${id}`, {
           method: 'PUT',
-          body: { nama, nim_nip, email, role },
+          body: { nama, nim_nip, kelas, email, role },
         })
         if (password && password.length >= 6) {
           await api(`/admin/users/${id}/password`, {
@@ -107,7 +111,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Create user
         await api('/admin/users', {
           method: 'POST',
-          body: { nama, nim_nip, email, role, password },
+          body: { nama, nim_nip, kelas, email, role, password },
         })
         showToast('Akun pengguna berhasil dibuat', 'success')
       }
@@ -181,8 +185,9 @@ function renderUsersTable() {
     if (searchQuery) {
       const matchName = (u.nama || '').toLowerCase().includes(searchQuery)
       const matchNim = (u.nim_nip || '').toLowerCase().includes(searchQuery)
+      const matchKelas = (u.kelas || '').toLowerCase().includes(searchQuery)
       const matchEmail = (u.email || '').toLowerCase().includes(searchQuery)
-      return matchName || matchNim || matchEmail
+      return matchName || matchNim || matchKelas || matchEmail
     }
     return true
   })
@@ -190,7 +195,7 @@ function renderUsersTable() {
   if (filtered.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="8" style="text-align: center; padding: 3rem; color: var(--c-ink-2);">
+        <td colspan="9" style="text-align: center; padding: 3rem; color: var(--c-ink-2);">
           Tidak ada pengguna yang cocok dengan pencarian atau filter.
         </td>
       </tr>
@@ -214,6 +219,7 @@ function renderUsersTable() {
             </div>
           </td>
           <td style="font-family: var(--font-mono); font-size: 0.875rem;">${u.nim_nip}</td>
+          <td style="font-size: 0.875rem;">${u.kelas || '—'}</td>
           <td style="font-size: 0.875rem;">${u.email}</td>
           <td><span class="pill pill-blue">${u.role}</span></td>
           <td>
@@ -314,10 +320,13 @@ function openEditUser(userId) {
   document.getElementById('form-user-id').value = u.id
   document.getElementById('form-user-name').value = u.nama || ''
   document.getElementById('form-user-nim').value = u.nim_nip || ''
+  document.getElementById('form-user-kelas').value = u.kelas || ''
   document.getElementById('form-user-email').value = u.email || ''
   document.getElementById('form-user-role').value = u.role || 'Mahasiswa'
   document.getElementById('form-user-pw').value = ''
   document.getElementById('form-user-pw').required = false
+  const pwReq = document.getElementById('pw-req-mark')
+  if (pwReq) pwReq.style.display = 'none'
 
   modal.classList.add('is-open')
 }

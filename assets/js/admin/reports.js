@@ -13,6 +13,7 @@ const STATUS_COLOR = {
 
 let me = null
 let allRows = []
+let allItems = []
 let filtered = []
 let page = 0
 const $ = (id) => document.getElementById(id)
@@ -106,8 +107,41 @@ function render() {
   $('rp-top-items').innerHTML = s.topItems.map((x) => `<li><span class="name">${esc(x.nama)}</span><span class="val">${x.qty} unit</span></li>`).join('') || '<p class="rp-empty-mini">Belum ada data.</p>'
   $('rp-top-users').innerHTML = s.topUsers.map((u) => `<li><span class="name">${esc(u.nama)} <span class="meta">${esc(u.nim)}</span></span><span class="val">${u.count}×</span></li>`).join('') || '<p class="rp-empty-mini">Belum ada data.</p>'
 
+  renderConditionSummary(f)
+
   page = Math.min(page, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1))
   renderTable()
+}
+
+function renderConditionSummary(f) {
+  const scoped = allItems.filter((it) =>
+    (f.category === 'semua' || it.kategori === f.category) &&
+    (f.itemName === 'semua' || it.nama === f.itemName)
+  )
+  const totalTypes = scoped.length
+  const totalUnits = scoped.reduce((sum, it) => sum + (it.stok_total || 0), 0)
+  $('rp-inv-meta').textContent = `${totalTypes} jenis barang · ${totalUnits} unit total`
+
+  const conds = [
+    ['Baik', 'var(--c-success)'],
+    ['Rusak Ringan', 'var(--c-warning)'],
+    ['Rusak Berat', 'var(--c-danger)'],
+  ]
+  const maxUnits = Math.max(1, totalUnits)
+  $('rp-cond-bars').innerHTML = conds.map(([label, color]) => {
+    const group = scoped.filter((it) => it.kondisi === label)
+    const units = group.reduce((sum, it) => sum + (it.stok_total || 0), 0)
+    const pct = Math.round((units / maxUnits) * 100)
+    return `
+      <div class="card" style="padding: 0.75rem 1rem; background: var(--c-surface-muted);">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.375rem;">
+          <span style="font-size: 0.8125rem; font-weight: 600; color: var(--c-ink);">${label}</span>
+          <span style="font-size: 0.75rem; color: var(--c-ink-2); font-variant-numeric: tabular-nums;">${group.length} jenis · <b style="color: var(--c-ink);">${units}</b> unit</span>
+        </div>
+        <div class="rp-bar" style="color: ${color};"><span style="width: ${pct}%;"></span></div>
+      </div>
+    `
+  }).join('')
 }
 
 function renderTable() {
@@ -156,6 +190,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const state = await api('/state')
     const users = toList(state.users)
     const items = toList(state.items)
+    allItems = items
     allRows = buildRows({ loans: toList(state.loans), users, items, me: state.me || me })
     populate(users, items)
     render()

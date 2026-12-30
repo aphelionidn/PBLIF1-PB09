@@ -37,6 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('open-edit-profile-btn')?.addEventListener('click', () => {
     document.getElementById('edit-nama').value = user.nama || ''
     document.getElementById('edit-hp').value = user.hp || ''
+    document.getElementById('edit-kelas').value = user.kelas || ''
     document.getElementById('edit-kota').value = user.kota || ''
     editModal.classList.add('is-open')
   })
@@ -57,6 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     e.preventDefault()
     const nama = document.getElementById('edit-nama').value.trim()
     const hp = document.getElementById('edit-hp').value.trim()
+    const kelas = document.getElementById('edit-kelas').value.trim()
     const kota = document.getElementById('edit-kota').value.trim()
     const btn = document.getElementById('save-profile-btn')
 
@@ -71,9 +73,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const res = await api('/me', {
         method: 'PUT',
-        body: { nama, hp, kota },
+        body: { nama, hp, kelas, kota },
       })
-      const u = (res && (res.user || res.me)) ? (res.user || res.me) : { ...user, nama, hp, kota }
+      const u = (res && (res.user || res.me)) ? (res.user || res.me) : { ...user, nama, hp, kelas, kota }
       user = u
       localStorage.setItem('pinjamin.user', JSON.stringify(user))
       populateUserData(user)
@@ -142,6 +144,7 @@ function populateUserData(u) {
   rolePill.textContent = u.role || 'Mahasiswa'
 
   document.getElementById('meta-nim').textContent = u.nim_nip || '-'
+  document.getElementById('meta-kelas').textContent = u.kelas || '—'
   document.getElementById('meta-email').textContent = u.email || '-'
   document.getElementById('meta-role').textContent = u.role || '-'
   document.getElementById('meta-hp').textContent = u.hp || '—'

@@ -884,6 +884,12 @@ html.sidebar-collapsed .sidebar .sidebar-user-card .avatar {
   color: var(--c-ink-2);
 }
 
+.req-mark {
+  color: var(--c-danger);
+  margin-left: 0.125rem;
+  font-weight: 700;
+}
+
 .field-helper {
   font-size: 0.75rem;
   color: var(--c-ink-2);

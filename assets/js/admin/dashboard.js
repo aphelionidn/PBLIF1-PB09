@@ -3,20 +3,33 @@
  * 1:1 match with React AdminDashboard.tsx
  */
 
-import { api, fmtRange } from '../core/api.js'
+import { api, fmtRange, TODAY, addDays } from '../core/api.js'
 import { Auth } from '../core/auth.js'
 import { url } from '../core/routes.js'
 
-const WEEKLY_DATA = [
-  { label: 'M-7', value: 12 },
-  { label: 'M-6', value: 18 },
-  { label: 'M-5', value: 15 },
-  { label: 'M-4', value: 24 },
-  { label: 'M-3', value: 21 },
-  { label: 'M-2', value: 28 },
-  { label: 'M-1', value: 22 },
-  { label: 'Ini', value: 31 },
-]
+function buildWeeklyData(loans, todayIso) {
+  const ref = new Date((todayIso || TODAY) + 'T00:00:00')
+  const dayOfWeek = (ref.getDay() + 6) % 7 // 0 = Senin .. 6 = Minggu
+  const thisMonday = addDays(todayIso || TODAY, -dayOfWeek)
+
+  const buckets = []
+  for (let i = 7; i >= 0; i--) {
+    const start = addDays(thisMonday, -i * 7)
+    const end = addDays(start, 6)
+    buckets.push({ label: i === 0 ? 'Ini' : `M-${i}`, start, end, value: 0 })
+  }
+
+  loans
+    .filter((l) => !['Ditolak', 'Dibatalkan'].includes(l.status))
+    .forEach((l) => {
+      const d = (l.start || '').slice(0, 10)
+      if (!d) return
+      const hit = buckets.find((b, idx) => d >= b.start && (idx === buckets.length - 1 || d <= b.end))
+      if (hit) hit.value++
+    })
+
+  return buckets
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   const user = Auth.requireAuth({ roles: ['Admin'] })
@@ -48,14 +61,15 @@ async function loadDashboardData() {
 
     // 2. Render 8-Week Bar Chart
     const chartEl = document.getElementById('weekly-chart')
-    const maxVal = Math.max(...WEEKLY_DATA.map((w) => w.value))
-    chartEl.innerHTML = WEEKLY_DATA.map((w, idx) => {
-      const isCurrent = idx === WEEKLY_DATA.length - 1
-      const pct = Math.round((w.value / maxVal) * 85)
+    const weeklyData = buildWeeklyData(loans, state.today)
+    const maxVal = Math.max(1, ...weeklyData.map((w) => w.value))
+    chartEl.innerHTML = weeklyData.map((w, idx) => {
+      const isCurrent = idx === weeklyData.length - 1
+      const pct = w.value > 0 ? Math.max(6, Math.round((w.value / maxVal) * 85)) : 2
       return `
         <div class="chart-bar-group">
           <span style="font-size: 0.75rem; font-weight: 600; color: var(--c-ink-2);">${w.value}</span>
-          <div class="chart-bar ${isCurrent ? 'is-current' : ''}" style="height: ${pct}%;"></div>
+          <div class="chart-bar ${isCurrent ? 'is-current' : ''}" style="height: ${pct}%;" title="${w.label}: ${w.value} peminjaman (${fmtRange(w.start, w.end)})"></div>
           <span style="font-size: 0.6875rem; color: var(--c-ink-2); font-weight: 500;">${w.label}</span>
         </div>
       `

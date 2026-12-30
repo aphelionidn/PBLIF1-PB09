@@ -59,6 +59,7 @@ function public_user(?array $u): ?array
         'id'       => $u['id'],
         'nama'     => $u['nama'],
         'nim_nip'  => $u['nim_nip'],
+        'kelas'    => $u['kelas'] ?? '',
         'email'    => $u['email'],
         'role'     => $u['role'],
         'aktif'    => (int) $u['aktif'] === 1,

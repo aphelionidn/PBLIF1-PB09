@@ -83,6 +83,30 @@ function available_range(string $itemId, string $start, string $end, ?string $sk
     return max(0, $min);
 }
 
+/** Kode unit yang sedang dipakai oleh peminjaman aktif pada rentang tanggal tertentu. */
+function occupied_units_range(string $itemId, string $start, string $end, ?string $skipLoanId = null): array
+{
+    $sql = "SELECT l.start_date, l.end_date, l.status, li.unit_codes
+              FROM loans l JOIN loan_items li ON li.loan_id = l.id
+             WHERE li.item_id = ? AND li.unit_codes <> '' AND l.status IN (" . in_list(OCCUPYING) . ')';
+    $params = array_merge([$itemId], OCCUPYING);
+    if ($skipLoanId) {
+        $sql .= ' AND l.id <> ?';
+        $params[] = $skipLoanId;
+    }
+    $now = today();
+    $taken = [];
+    foreach (rows($sql, $params) as $l) {
+        $until = ($l['status'] === 'Terlambat' && $l['end_date'] < $now) ? $now : $l['end_date'];
+        if ($start <= $until && $end >= $l['start_date']) {
+            foreach (explode(',', $l['unit_codes']) as $c) {
+                if ($c !== '') $taken[$c] = true;
+            }
+        }
+    }
+    return array_keys($taken);
+}
+
 // ---------- Notifikasi & log ----------
 function push_notif(array $n): void
 {
@@ -148,22 +172,52 @@ function sweep(): void
 }
 
 // ---------- Serialisasi ----------
-function item_json(array $it): array
+function item_json(array $it, array $units = []): array
 {
     return [
-        'id'         => $it['id'],
-        'nama'       => $it['nama'],
-        'kategori'   => $it['kategori'],
-        'stok_total' => (int) $it['stok_total'],
-        'kondisi'    => $it['kondisi'],
-        'deskripsi'  => $it['deskripsi'] ?? '',
-        'foto'       => public_url($it['foto'] ?? ''),
+        'id'          => $it['id'],
+        'kode_barang' => $it['kode_barang'] ?? '',
+        'nama'        => $it['nama'],
+        'kategori'    => $it['kategori'],
+        'stok_total'  => (int) $it['stok_total'],
+        'kondisi'     => $it['kondisi'],
+        'lokasi'      => $it['lokasi'] ?? '',
+        'deskripsi'   => $it['deskripsi'] ?? '',
+        'foto'        => public_url($it['foto'] ?? ''),
+        'units'       => $units,
     ];
+}
+
+function units_by_item(array $itemIds): array
+{
+    if (!$itemIds) return [];
+    $out = [];
+    foreach (rows('SELECT id, item_id, kode_unit, kondisi, lokasi, urutan FROM item_units
+                   WHERE item_id IN (' . in_list($itemIds) . ') ORDER BY urutan, id', $itemIds) as $u) {
+        $out[$u['item_id']][] = [
+            'id'        => (int) $u['id'],
+            'kode_unit' => $u['kode_unit'],
+            'kondisi'   => $u['kondisi'],
+            'lokasi'    => $u['lokasi'] ?? '',
+        ];
+    }
+    return $out;
+}
+
+function item_with_units(string $id): ?array
+{
+    $it = row('SELECT * FROM items WHERE id = ?', [$id]);
+    if (!$it) return null;
+    $units = units_by_item([$id])[$id] ?? [];
+    return item_json($it, $units);
 }
 
 function all_items(): array
 {
-    return array_map('item_json', rows('SELECT * FROM items WHERE dihapus = 0 ORDER BY created_at, id'));
+    $items = rows('SELECT * FROM items WHERE dihapus = 0 ORDER BY created_at, id');
+    if (!$items) return [];
+    $units = units_by_item(array_column($items, 'id'));
+    return array_map(fn ($it) => item_json($it, $units[$it['id']] ?? []), $items);
 }
 
 function category_names(): array
@@ -191,8 +245,9 @@ function fetch_loans(string $where = '1 = 1', array $params = []): array
     $items = [];
     foreach (rows("SELECT * FROM loan_items WHERE loan_id IN ($ph) ORDER BY item_id", $ids) as $r) {
         $items[$r['loan_id']][] = without_nulls([
-            'itemId' => $r['item_id'],
-            'qty' => (int) $r['qty'],
+            'itemId'         => $r['item_id'],
+            'qty'            => (int) $r['qty'],
+            'unitCodes'      => !empty($r['unit_codes']) ? explode(',', $r['unit_codes']) : null,
             'kondisiKembali' => $r['kondisi_kembali'],
         ]);
     }
@@ -265,7 +320,10 @@ function favorites_of(array $u): ?array
 
 function cart_of(array $u): array
 {
-    return array_map(fn ($r) => ['itemId' => $r['item_id'], 'qty' => (int) $r['qty']],
-        rows('SELECT c.item_id, c.qty FROM carts c JOIN items i ON i.id = c.item_id
-               WHERE c.user_id = ? AND i.dihapus = 0 ORDER BY c.item_id', [$u['id']]));
+    return array_map(fn ($r) => [
+        'itemId'    => $r['item_id'],
+        'qty'       => (int) $r['qty'],
+        'unitCodes' => !empty($r['unit_codes']) ? explode(',', $r['unit_codes']) : [],
+    ], rows('SELECT c.item_id, c.qty, c.unit_codes FROM carts c JOIN items i ON i.id = c.item_id
+              WHERE c.user_id = ? AND i.dihapus = 0 ORDER BY c.item_id', [$u['id']]));
 }

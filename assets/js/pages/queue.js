@@ -113,7 +113,8 @@ function getUser(id) {
 function getItemNames(loan) {
   return loan.items.map((i) => {
     const it = state.items.find((x) => x.id === i.itemId)
-    return it ? `${it.nama} (×${i.qty})` : `Barang (×${i.qty})`
+    const unitNote = i.unitCodes?.length ? ` [${i.unitCodes.join(', ')}]` : ''
+    return it ? `${it.nama} (×${i.qty})${unitNote}` : `Barang (×${i.qty})${unitNote}`
   }).join(', ')
 }
 

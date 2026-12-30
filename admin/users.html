@@ -102,6 +102,7 @@
               <tr>
                 <th>Pengguna</th>
                 <th>NIM / NIP</th>
+                <th>Kelas</th>
                 <th>Email</th>
                 <th>Peran</th>
                 <th>Status</th>
@@ -164,19 +165,25 @@
         <input type="hidden" id="form-user-id">
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
           <div class="field">
-            <label class="field-label" for="form-user-name">Nama Lengkap</label>
+            <label class="field-label" for="form-user-name">Nama Lengkap<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="text" id="form-user-name" class="input" placeholder="Nama mahasiswa/dosen/admin" required minlength="3">
           </div>
-          <div class="field">
-            <label class="field-label" for="form-user-nim">NIM atau NIP</label>
-            <input type="text" id="form-user-nim" class="input" placeholder="Contoh: 3312601001" required>
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.75rem;">
+            <div class="field">
+              <label class="field-label" for="form-user-nim">NIM atau NIP<span class="req-mark" aria-hidden="true">*</span></label>
+              <input type="text" id="form-user-nim" class="input" placeholder="Contoh: 3312601001" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="form-user-kelas">Kelas</label>
+              <input type="text" id="form-user-kelas" class="input" placeholder="Mis. IF-1A" maxlength="20">
+            </div>
           </div>
           <div class="field">
-            <label class="field-label" for="form-user-email">Email Resmi Polibatam</label>
+            <label class="field-label" for="form-user-email">Email Resmi Polibatam<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="email" id="form-user-email" class="input" placeholder="nama@students.polibatam.ac.id" required>
           </div>
           <div class="field">
-            <label class="field-label" for="form-user-role">Peran (Role)</label>
+            <label class="field-label" for="form-user-role">Peran (Role)<span class="req-mark" aria-hidden="true">*</span></label>
             <select id="form-user-role" class="input">
               <option value="Mahasiswa">Mahasiswa</option>
               <option value="Dosen">Dosen</option>
@@ -184,7 +191,7 @@
             </select>
           </div>
           <div class="field" id="form-pw-field">
-            <label class="field-label" for="form-user-pw">Password Awal</label>
+            <label class="field-label" for="form-user-pw">Password Awal<span class="req-mark" id="pw-req-mark" aria-hidden="true">*</span></label>
             <input type="password" id="form-user-pw" class="input" placeholder="Minimal 6 karakter">
             <p style="font-size: 0.75rem; color: var(--c-ink-2); margin-top: 0.25rem;">Kosongkan bila tidak ingin mengubah password saat edit.</p>
           </div>
@@ -211,7 +218,7 @@
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
           <p style="font-size: 0.875rem; color: var(--c-ink-2);" id="reset-target-desc">Masukkan password baru untuk pengguna ini.</p>
           <div class="field">
-            <label class="field-label" for="reset-new-pw">Password Baru</label>
+            <label class="field-label" for="reset-new-pw">Password Baru<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="password" id="reset-new-pw" class="input" placeholder="Minimal 6 karakter" required minlength="6">
           </div>
         </div>

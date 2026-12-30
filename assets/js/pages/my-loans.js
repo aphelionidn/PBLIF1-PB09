@@ -154,7 +154,8 @@ function getStatusBadge(status) {
 function getItemNames(loan) {
   return loan.items.map((i) => {
     const it = state.items.find((x) => x.id === i.itemId)
-    return it ? `${it.nama} (×${i.qty})` : `Barang (×${i.qty})`
+    const unitNote = i.unitCodes?.length ? ` [${i.unitCodes.join(', ')}]` : ''
+    return it ? `${it.nama} (×${i.qty})${unitNote}` : `Barang (×${i.qty})${unitNote}`
   }).join(', ')
 }
 
@@ -246,7 +247,7 @@ function renderLoanDetailContent(l) {
                 </div>
                 <div style="flex: 1; min-width: 0;">
                   <p style="font-weight: 600; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${it ? it.nama : 'Barang'}</p>
-                  <p style="font-size: 0.75rem; color: var(--c-ink-2);">${it ? it.kategori : '-'}</p>
+                  <p style="font-size: 0.75rem; color: var(--c-ink-2);">${it ? it.kategori : '-'}${li.unitCodes?.length ? ` · Unit: <span style="font-family: var(--font-mono);">${li.unitCodes.join(', ')}</span>` : ''}</p>
                 </div>
                 <span style="font-weight: 700; font-size: 0.875rem;">×${li.qty}</span>
                 ${li.kondisiKembali ? `<span class="pill pill-${li.kondisiKembali === 'Baik' ? 'green' : 'orange'}">${li.kondisiKembali}</span>` : ''}

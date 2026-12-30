@@ -122,15 +122,23 @@
         </section>
 
         <!-- Search & Filter Bar -->
-        <div class="sticky-search-wrap">
-          <div class="glass" style="padding: 0.375rem; border-radius: var(--radius-xl); max-width: 580px;">
+        <div class="sticky-search-wrap" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem;">
+          <div class="glass" style="padding: 0.375rem; border-radius: var(--radius-xl); flex: 1; min-width: 240px; max-width: 580px;">
             <div class="search-box">
               <span class="search-box-icon">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
               </span>
-              <input type="text" id="catalog-search" class="input search-box-input" placeholder="Cari nama barang, mis. proyektor…">
+              <input type="text" id="catalog-search" class="input search-box-input" placeholder="Cari nama, kode barang, atau lokasi…">
               <button type="button" id="search-clear-btn" class="search-box-clear" style="display: none;" aria-label="Hapus pencarian">✕</button>
             </div>
+          </div>
+          <div class="glass" style="padding: 0.375rem; border-radius: var(--radius-xl);">
+            <select id="catalog-cond-filter" class="select" aria-label="Filter kondisi barang" style="min-height: 44px; min-width: 165px;">
+              <option value="Semua">Semua Kondisi</option>
+              <option value="Baik">Baik</option>
+              <option value="Rusak Ringan">Rusak Ringan</option>
+              <option value="Rusak Berat">Rusak Berat</option>
+            </select>
           </div>
         </div>
 
@@ -178,16 +186,21 @@
           <div class="item-thumb" style="width: 100%; height: 200px; border-radius: var(--radius-xl);" id="modal-item-thumb"></div>
 
           <div>
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem;">
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.375rem;">
               <span class="pill pill-blue" id="modal-item-cat">Kategori</span>
               <span class="pill pill-green" id="modal-item-cond">Kondisi: Baik</span>
+              <span class="pill pill-gray" id="modal-item-code" style="font-family: var(--font-mono); display: none;"></span>
+              <span class="pill pill-gray" id="modal-item-loc" style="display: none;"></span>
             </div>
             <p id="modal-item-desc" style="font-size: 0.9375rem; color: var(--c-ink-2); line-height: 1.5;"></p>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
             <div class="card" style="padding: 0.75rem 1rem; background-color: var(--c-surface-muted);">
-              <span style="font-size: 0.75rem; color: var(--c-ink-2); font-weight: 500;">Stok total</span>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                <span style="font-size: 0.75rem; color: var(--c-ink-2); font-weight: 500;">Stok total</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="open-detail-units-btn" style="min-height: 28px; padding: 0.125rem 0.5rem; font-size: 0.75rem;">Cek Stok</button>
+              </div>
               <p id="modal-item-total" style="font-size: 1.25rem; font-weight: 700;">- unit</p>
             </div>
             <div class="card" style="padding: 0.75rem 1rem; background-color: var(--c-surface-muted);">
@@ -199,7 +212,7 @@
 
         <!-- Date Range Picker -->
         <div class="field">
-          <label class="field-label" id="picker-prompt-label">Pilih tanggal mulai peminjaman</label>
+          <label class="field-label" id="picker-prompt-label">Pilih tanggal mulai peminjaman<span class="req-mark" aria-hidden="true">*</span></label>
           <div class="calendar-widget">
             <div class="calendar-nav">
               <button type="button" class="icon-btn icon-btn-sm" id="cal-prev-btn" aria-label="Bulan sebelumnya">◀</button>
@@ -220,7 +233,7 @@
 
         <!-- Quantity Stepper -->
         <div class="field">
-          <label class="field-label">Jumlah unit yang dipinjam</label>
+          <label class="field-label">Jumlah unit yang dipinjam<span class="req-mark" aria-hidden="true">*</span></label>
           <div style="display: flex; align-items: center; gap: 0.75rem;">
             <button type="button" class="btn btn-secondary icon-btn" id="qty-minus-btn" aria-label="Kurangi jumlah">−</button>
             <span id="qty-display" style="width: 44px; text-align: center; font-size: 1.25rem; font-weight: 700;">1</span>
@@ -230,9 +243,16 @@
           <span class="field-error" id="qty-error" style="display: none;"></span>
         </div>
 
+        <!-- Optional Specific Unit Selector -->
+        <div class="field" id="unit-picker-wrap" style="display: none;">
+          <label class="field-label">Pilih Unit Spesifik (opsional)</label>
+          <div id="unit-picker-grid" style="display: flex; flex-wrap: wrap; gap: 0.375rem;"></div>
+          <span class="field-helper" id="unit-picker-helper">Kosongkan bila tidak memilih unit tertentu, atau klik unit yang ingin dipinjam.</span>
+        </div>
+
         <!-- Purpose Textarea -->
         <div class="field">
-          <label class="field-label" for="booking-purpose">Keperluan Peminjaman</label>
+          <label class="field-label" for="booking-purpose">Keperluan Peminjaman<span class="req-mark" aria-hidden="true">*</span></label>
           <textarea id="booking-purpose" class="textarea" rows="3" placeholder="Contoh: Praktikum mata kuliah Jaringan Komputer di Lab 302"></textarea>
           <span class="field-helper">Jelaskan keperluan kamu minimal 10 karakter.</span>
           <span class="field-error" id="purpose-error" style="display: none;"></span>
@@ -275,7 +295,7 @@
           <ul id="cart-items-list" style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem;"></ul>
 
           <div class="field" style="margin-top: 0.5rem;">
-            <label class="field-label" for="cart-purpose">Keperluan Peminjaman</label>
+            <label class="field-label" for="cart-purpose">Keperluan Peminjaman<span class="req-mark" aria-hidden="true">*</span></label>
             <textarea id="cart-purpose" class="textarea" rows="3" placeholder="Contoh: Tugas besar presentasi kelompok"></textarea>
             <span class="field-error" id="cart-purpose-error" style="display: none;"></span>
           </div>
@@ -290,6 +310,35 @@
         <button type="button" class="btn btn-primary btn-block" id="checkout-cart-btn">
           Ajukan Booking Sekarang
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cek Stok Unit Modal (Read-Only) -->
+  <div class="overlay-backdrop" id="catalog-units-backdrop" style="display: none; z-index: 60;">
+    <div class="modal-dialog" style="max-width: 560px;" role="dialog" aria-modal="true" aria-labelledby="cat-units-title">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="cat-units-title">Cek Stok Unit</h2>
+          <p style="font-size: 0.8125rem; color: var(--c-ink-2);" id="cat-units-subtitle">-</p>
+        </div>
+        <button type="button" class="icon-btn icon-btn-sm" id="close-cat-units-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 0.875rem;">
+        <div id="cat-units-summary" style="display: flex; flex-wrap: wrap; gap: 0.375rem;"></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+          <input type="text" id="cat-units-search" class="input" placeholder="Cari kode unit atau lokasi…" style="flex: 1; min-width: 160px; min-height: 38px; font-size: 0.8125rem;">
+          <select id="cat-units-cond" class="select" aria-label="Filter kondisi unit" style="min-height: 38px; min-width: 140px; width: auto; font-size: 0.8125rem;">
+            <option value="Semua">Semua Kondisi</option>
+            <option value="Baik">Baik</option>
+            <option value="Rusak Ringan">Rusak Ringan</option>
+            <option value="Rusak Berat">Rusak Berat</option>
+          </select>
+        </div>
+        <div id="cat-units-list" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="done-cat-units-btn">Tutup</button>
       </div>
     </div>
   </div>

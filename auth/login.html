@@ -79,11 +79,11 @@
 
       <div style="display: flex; gap: 0.75rem;">
         <div class="stat-pill">
-          <p style="font-size: 1.5rem; font-weight: 700;">8</p>
+          <p id="stat-item-types" style="font-size: 1.5rem; font-weight: 700;">—</p>
           <p style="font-size: 0.8125rem; color: var(--c-ink-2); font-weight: 500;">Jenis barang</p>
         </div>
         <div class="stat-pill">
-          <p style="font-size: 1.5rem; font-weight: 700;">41</p>
+          <p id="stat-available-units" style="font-size: 1.5rem; font-weight: 700;">—</p>
           <p style="font-size: 0.8125rem; color: var(--c-ink-2); font-weight: 500;">Unit tersedia</p>
         </div>
         <div class="stat-pill">
@@ -117,14 +117,14 @@
 
           <form id="login-form" style="margin-top: 1.25rem; display: flex; flex-direction: column; gap: 1rem;" novalidate>
             <div class="field">
-              <label class="field-label" for="login-id">Email atau NIM / NIP</label>
+              <label class="field-label" for="login-id">Email atau NIM / NIP<span class="req-mark" aria-hidden="true">*</span></label>
               <input type="text" id="login-id" class="input" placeholder="NIM/NIP atau email @polibatam.ac.id" autocomplete="username" required>
               <span class="field-error" id="id-error" style="display: none;"></span>
             </div>
 
             <div class="field">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
-                <label class="field-label" for="login-pw">Password</label>
+                <label class="field-label" for="login-pw">Password<span class="req-mark" aria-hidden="true">*</span></label>
                 <button type="button" id="reset-pw-btn" style="background: none; border: none; padding: 0; font-size: 0.8125rem; font-weight: 500; color: var(--c-primary); cursor: pointer;">
                   Reset password
                 </button>
@@ -168,7 +168,7 @@
             Masukkan email yang berkaitan dengan akun kamu untuk menerima tautan reset password.
           </p>
           <div class="field">
-            <label class="field-label" for="reset-email">Email Akun</label>
+            <label class="field-label" for="reset-email">Email Akun<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="email" id="reset-email" class="input" placeholder="nama@polibatam.ac.id" autocomplete="email" required>
             <span class="field-error" id="reset-email-error" style="display: none;"></span>
           </div>

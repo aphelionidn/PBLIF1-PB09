@@ -24,8 +24,11 @@ let state = {
 }
 
 let activeCat = 'Semua'
+let activeCond = 'Semua'
 let searchQuery = ''
 let selectedItem = null
+let unitsModalItem = null
+let selectedUnitCodes = []
 let bookingDates = { start: null, end: null }
 let bookingQty = 1
 let pickerMonth = TODAY.slice(0, 7) // 'YYYY-MM'
@@ -50,9 +53,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   bindCartOpener('cart-btn-desktop')
   bindCartOpener('cart-btn-mobile')
 
-  // Search input listeners
+  // Search & Condition filter listeners
   const searchInput = document.getElementById('catalog-search')
   const clearBtn = document.getElementById('search-clear-btn')
+  const condSelect = document.getElementById('catalog-cond-filter')
   searchInput.addEventListener('input', (e) => {
     searchQuery = e.target.value
     clearBtn.style.display = searchQuery ? 'grid' : 'none'
@@ -64,6 +68,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearBtn.style.display = 'none'
     renderCatalogGrid()
   })
+  condSelect?.addEventListener('change', (e) => {
+    activeCond = e.target.value
+    renderCatalogGrid()
+  })
 
   // Reset filter button
   document.getElementById('reset-filter-btn').addEventListener('click', () => {
@@ -71,6 +79,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     searchQuery = ''
     clearBtn.style.display = 'none'
     activeCat = 'Semua'
+    activeCond = 'Semua'
+    if (condSelect) condSelect.value = 'Semua'
     updateCategoryChipsUI()
     renderCatalogGrid()
   })
@@ -84,11 +94,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('cart-drawer-backdrop').addEventListener('click', (e) => {
     if (e.target.id === 'cart-drawer-backdrop') closeCartDrawer()
   })
+  document.getElementById('open-detail-units-btn')?.addEventListener('click', () => {
+    if (selectedItem) window.openUnitsModal(selectedItem.id)
+  })
+  document.getElementById('close-cat-units-btn')?.addEventListener('click', closeUnitsModal)
+  document.getElementById('done-cat-units-btn')?.addEventListener('click', closeUnitsModal)
+  document.getElementById('catalog-units-backdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'catalog-units-backdrop') closeUnitsModal()
+  })
+  document.getElementById('cat-units-search')?.addEventListener('input', renderCatalogUnits)
+  document.getElementById('cat-units-cond')?.addEventListener('change', renderCatalogUnits)
 
   // Modal Quantity steppers
   document.getElementById('qty-minus-btn').addEventListener('click', () => {
     if (bookingQty > 1) {
       bookingQty--
+      if (selectedUnitCodes.length > bookingQty) {
+        selectedUnitCodes = selectedUnitCodes.slice(0, bookingQty)
+        renderUnitPicker()
+      }
       updateQtyUI()
     }
   })
@@ -96,6 +120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const max = getMaxAllowedQty()
     if (bookingQty < max) {
       bookingQty++
+      renderUnitPicker()
       updateQtyUI()
     }
   })
@@ -182,6 +207,20 @@ function availableRange(itemId, start, end) {
     min = Math.min(min, availableOn(itemId, d))
   }
   return min === Infinity ? 0 : min
+}
+
+function occupiedUnitsRange(itemId, start, end) {
+  const taken = new Set()
+  state.loans
+    .filter((l) => OCCUPYING.includes(l.status))
+    .forEach((l) => {
+      const until = l.status === 'Terlambat' && l.end < TODAY ? TODAY : l.end
+      if (start <= until && end >= l.start) {
+        const line = (l.items || []).find((i) => i.itemId === itemId)
+        ;(line?.unitCodes || []).forEach((c) => taken.add(c))
+      }
+    })
+  return taken
 }
 
 // -----------------------------------------------------------------------------
@@ -277,21 +316,32 @@ function renderCatalogGrid() {
   const grid = document.getElementById('items-grid')
   const empty = document.getElementById('empty-state')
 
+  const q = searchQuery.toLowerCase().trim()
   const filtered = state.items.filter((item) => {
+    const units = item.units || []
     const matchCat =
       activeCat === 'Semua' ||
       (activeCat === 'Favorit' ? state.favs.includes(item.id) : item.kategori === activeCat)
-    const matchSearch = item.nama.toLowerCase().includes(searchQuery.toLowerCase())
-    return matchCat && matchSearch
+    const matchCond =
+      activeCond === 'Semua' ||
+      item.kondisi === activeCond ||
+      units.some((u) => u.kondisi === activeCond)
+    const unitText = units.map((u) => `${u.kode_unit || ''} ${u.lokasi || ''}`).join(' ')
+    const matchSearch =
+      !q ||
+      `${item.nama || ''} ${item.kode_barang || ''} ${item.kategori || ''} ${item.lokasi || ''} ${unitText}`
+        .toLowerCase()
+        .includes(q)
+    return matchCat && matchCond && matchSearch
   })
 
   if (filtered.length === 0) {
     grid.innerHTML = ''
     empty.style.display = 'flex'
     document.getElementById('empty-desc').textContent =
-      activeCat === 'Favorit' && !searchQuery
+      activeCat === 'Favorit' && !searchQuery && activeCond === 'Semua'
         ? 'Ketuk ikon hati pada kartu barang untuk menyimpannya di sini.'
-        : `Tidak ada hasil untuk "${searchQuery}"${activeCat !== 'Semua' ? ` di kategori ${activeCat}` : ''}.`
+        : 'Barang tidak ditemukan untuk pencarian atau filter yang dipilih.'
     return
   }
 
@@ -306,6 +356,9 @@ function renderCatalogGrid() {
         : avail <= 1
         ? '<span class="pill pill-orange">Hampir habis</span>'
         : '<span class="pill pill-green">Tersedia</span>'
+    const condUnits = activeCond === 'Semua'
+      ? []
+      : (item.units || []).filter((u) => u.kondisi === activeCond)
 
     return `
       <div class="item-card tap" onclick="window.openItemModal('${item.id}')">
@@ -313,13 +366,21 @@ function renderCatalogGrid() {
           ${item.foto ? `<img src="${item.foto}" alt="${item.nama}" loading="lazy">` : renderIcon('box', { size: 36, stroke: 1.5 })}
         </div>
         <div class="item-card-body">
-          <p class="item-card-cat" style="display: flex; align-items: center; gap: 0.25rem;"><span style="color: ${categoryStyle(item.kategori, state.categoryMeta).color}; display: inline-flex;">${renderIcon(categoryStyle(item.kategori, state.categoryMeta).icon, { size: 13 })}</span>${item.kategori}</p>
+          <p class="item-card-cat" style="display: flex; align-items: center; gap: 0.25rem;"><span style="color: ${categoryStyle(item.kategori, state.categoryMeta).color}; display: inline-flex;">${renderIcon(categoryStyle(item.kategori, state.categoryMeta).icon, { size: 13 })}</span>${item.kategori}${item.kode_barang ? ` · <span style="font-family: var(--font-mono);">${item.kode_barang}</span>` : ''}</p>
           <p class="item-card-title">${item.nama}</p>
+          ${item.lokasi ? `<p style="font-size: 0.75rem; color: var(--c-ink-2); margin-top: 0.125rem;" class="truncate">${item.lokasi}</p>` : ''}
+          ${activeCond !== 'Semua' ? `<p style="font-size: 0.75rem; font-weight: 600; color: var(--c-primary); margin-top: 0.125rem;">${condUnits.length} unit ${activeCond}</p>` : ''}
           <div class="item-card-footer">
             ${statusPill}
-            <span style="font-size: 0.8125rem; font-weight: 600; color: var(--c-ink-2);">
-              <b style="color: var(--c-ink);">${avail}</b>/${item.stok_total} unit
-            </span>
+            <div style="display: flex; align-items: center; gap: 0.375rem;">
+              <span style="font-size: 0.8125rem; font-weight: 600; color: var(--c-ink-2);">
+                <b style="color: var(--c-ink);">${avail}</b>/${item.stok_total}
+              </span>
+              <button type="button" class="btn btn-secondary btn-sm" style="min-height: 28px; padding: 0.125rem 0.5rem; font-size: 0.75rem;"
+                onclick="event.stopPropagation(); window.openUnitsModal('${item.id}')">
+                Cek Stok
+              </button>
+            </div>
           </div>
         </div>
         ${currentUser.role !== 'Admin' ? `
@@ -371,11 +432,28 @@ window.openItemModal = function (itemId) {
 
   bookingDates = { start: null, end: null }
   bookingQty = 1
+  selectedUnitCodes = []
   pickerMonth = TODAY.slice(0, 7)
 
   document.getElementById('modal-item-name').textContent = selectedItem.nama
   document.getElementById('modal-item-cat').textContent = selectedItem.kategori
-  document.getElementById('modal-item-cond').textContent = `Kondisi: ${selectedItem.kondisi}`
+  const condEl = document.getElementById('modal-item-cond')
+  condEl.textContent = `Kondisi: ${selectedItem.kondisi}`
+  condEl.className = `pill ${selectedItem.kondisi === 'Baik' ? 'pill-green' : selectedItem.kondisi === 'Rusak Berat' ? 'pill-red' : 'pill-orange'}`
+  const codeEl = document.getElementById('modal-item-code')
+  if (selectedItem.kode_barang) {
+    codeEl.textContent = selectedItem.kode_barang
+    codeEl.style.display = 'inline-flex'
+  } else {
+    codeEl.style.display = 'none'
+  }
+  const locEl = document.getElementById('modal-item-loc')
+  if (selectedItem.lokasi) {
+    locEl.textContent = `Lokasi: ${selectedItem.lokasi}`
+    locEl.style.display = 'inline-flex'
+  } else {
+    locEl.style.display = 'none'
+  }
   document.getElementById('modal-item-desc').textContent = selectedItem.deskripsi
   document.getElementById('modal-item-total').textContent = `${selectedItem.stok_total} unit`
 
@@ -394,6 +472,7 @@ window.openItemModal = function (itemId) {
   document.getElementById('purpose-error').style.display = 'none'
 
   renderCalendar()
+  renderUnitPicker()
   updateQtyUI()
 
   document.getElementById('item-modal-backdrop').style.display = 'flex'
@@ -402,6 +481,67 @@ window.openItemModal = function (itemId) {
 function closeItemModal() {
   document.getElementById('item-modal-backdrop').style.display = 'none'
   selectedItem = null
+}
+
+const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+window.openUnitsModal = function (itemId) {
+  const item = state.items.find((i) => i.id === itemId)
+  if (!item) return
+  unitsModalItem = item
+  document.getElementById('cat-units-search').value = ''
+  document.getElementById('cat-units-cond').value = activeCond !== 'Semua' ? activeCond : 'Semua'
+  renderCatalogUnits()
+  document.getElementById('catalog-units-backdrop').style.display = 'flex'
+}
+
+function closeUnitsModal() {
+  document.getElementById('catalog-units-backdrop').style.display = 'none'
+  unitsModalItem = null
+}
+
+function renderCatalogUnits() {
+  if (!unitsModalItem) return
+  const units = unitsModalItem.units || []
+  const q = (document.getElementById('cat-units-search')?.value || '').toLowerCase().trim()
+  const cond = document.getElementById('cat-units-cond')?.value || 'Semua'
+
+  document.getElementById('cat-units-title').textContent = `Cek Stok — ${unitsModalItem.nama}`
+  document.getElementById('cat-units-subtitle').textContent =
+    `Kode: ${unitsModalItem.kode_barang || '-'} · Total ${units.length} unit`
+
+  const cBaik = units.filter((u) => u.kondisi === 'Baik').length
+  const cRingan = units.filter((u) => u.kondisi === 'Rusak Ringan').length
+  const cBerat = units.filter((u) => u.kondisi === 'Rusak Berat').length
+  document.getElementById('cat-units-summary').innerHTML = `
+    <span class="pill pill-green">Baik: ${cBaik}</span>
+    <span class="pill pill-orange">Rusak Ringan: ${cRingan}</span>
+    <span class="pill pill-red">Rusak Berat: ${cBerat}</span>
+  `
+
+  const filtered = units.filter((u) =>
+    (cond === 'Semua' || u.kondisi === cond) &&
+    (!q || `${u.kode_unit || ''} ${u.lokasi || ''}`.toLowerCase().includes(q))
+  )
+
+  const listEl = document.getElementById('cat-units-list')
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<p style="font-size: 0.875rem; color: var(--c-ink-2); text-align: center; padding: 1.5rem;">Unit tidak ditemukan.</p>'
+    return
+  }
+
+  listEl.innerHTML = filtered.map((u) => {
+    const tone = u.kondisi === 'Baik' ? 'green' : u.kondisi === 'Rusak Berat' ? 'red' : 'orange'
+    return `
+      <div class="card" style="padding: 0.625rem 0.875rem; background: var(--c-surface-muted); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+        <div style="min-width: 0; flex: 1;">
+          <div style="font-family: var(--font-mono); font-weight: 700; font-size: 0.875rem; color: var(--c-ink);">${escHtml(u.kode_unit)}</div>
+          <div style="font-size: 0.75rem; color: var(--c-ink-2); margin-top: 0.125rem;">${u.lokasi ? escHtml(u.lokasi) : 'Lokasi belum diatur'}</div>
+        </div>
+        <span class="pill pill-${tone}">${escHtml(u.kondisi)}</span>
+      </div>
+    `
+  }).join('')
 }
 
 function shiftMonth(ym, delta) {
@@ -462,10 +602,11 @@ function renderCalendar() {
 
   // Update prompt label
   const label = document.getElementById('picker-prompt-label')
+  const req = '<span class="req-mark" aria-hidden="true">*</span>'
   if (!bookingDates.start || bookingDates.end) {
-    label.textContent = 'Pilih tanggal mulai peminjaman'
+    label.innerHTML = `Pilih tanggal mulai peminjaman${req}`
   } else {
-    label.textContent = `Mulai: ${fmtDate(bookingDates.start)} → Pilih tanggal selesai`
+    label.innerHTML = `Mulai: ${fmtDate(bookingDates.start)} → Pilih tanggal selesai${req}`
   }
 }
 
@@ -484,8 +625,73 @@ window.pickCalendarDate = function (dateStr) {
   document.getElementById('modal-item-avail').textContent = `${rangeAvail} unit`
 
   bookingQty = 1
+  selectedUnitCodes = []
+  renderUnitPicker()
   updateQtyUI()
   renderCalendar()
+}
+
+function renderUnitPicker() {
+  const wrap = document.getElementById('unit-picker-wrap')
+  const grid = document.getElementById('unit-picker-grid')
+  const helper = document.getElementById('unit-picker-helper')
+  if (!wrap || !grid || !selectedItem) return
+
+  const units = selectedItem.units || []
+  if (units.length === 0) {
+    wrap.style.display = 'none'
+    return
+  }
+  wrap.style.display = 'flex'
+
+  const start = bookingDates.start || TODAY
+  const end = bookingDates.end || start
+  const taken = occupiedUnitsRange(selectedItem.id, start, end)
+  const max = getMaxAllowedQty()
+
+  grid.innerHTML = units.map((u) => {
+    const isTaken = taken.has(u.kode_unit)
+    const isActive = !isTaken && selectedUnitCodes.includes(u.kode_unit)
+    const condSuffix = u.kondisi === 'Baik' ? 'Baik' : u.kondisi
+    const locTitle = u.lokasi ? `Lokasi: ${u.lokasi}` : 'Lokasi belum diatur'
+    return `
+      <button type="button" class="chip ${isActive ? 'is-active' : ''}"
+        data-pick-unit="${escHtml(u.kode_unit)}"
+        ${isTaken ? 'disabled style="opacity: 0.45; cursor: not-allowed;"' : ''}
+        title="${escHtml(locTitle)}">
+        <span style="font-family: var(--font-mono); font-weight: 700;">${escHtml(u.kode_unit)}</span>
+        <span style="opacity: 0.85;">· ${escHtml(condSuffix)}${isTaken ? ' (Dipakai)' : ''}</span>
+      </button>
+    `
+  }).join('')
+
+  grid.querySelectorAll('[data-pick-unit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.pickUnit
+      if (selectedUnitCodes.includes(code)) {
+        selectedUnitCodes = selectedUnitCodes.filter((c) => c !== code)
+      } else {
+        if (selectedUnitCodes.length >= max) {
+          showToast(`Maksimal ${max} unit tersedia pada tanggal ini.`, 'warning')
+          return
+        }
+        selectedUnitCodes.push(code)
+      }
+      if (selectedUnitCodes.length > 0) {
+        bookingQty = selectedUnitCodes.length
+      }
+      renderUnitPicker()
+      updateQtyUI()
+    })
+  })
+
+  if (selectedUnitCodes.length === 0) {
+    helper.textContent = 'Kosongkan bila tidak memilih unit tertentu, atau klik unit yang ingin dipinjam.'
+  } else if (selectedUnitCodes.length !== bookingQty) {
+    helper.textContent = `Dipilih: ${selectedUnitCodes.join(', ')} (${selectedUnitCodes.length} dari ${bookingQty} unit — pilih ${bookingQty - selectedUnitCodes.length} lagi atau kurangi jumlah).`
+  } else {
+    helper.textContent = `Unit dipilih: ${selectedUnitCodes.join(', ')}`
+  }
 }
 
 function getMaxAllowedQty() {
@@ -538,6 +744,12 @@ async function submitDirectBooking() {
     return
   }
 
+  if (selectedUnitCodes.length > 0 && selectedUnitCodes.length !== bookingQty) {
+    qtyErr.textContent = `Pilih ${bookingQty} kode unit atau sesuaikan jumlah unit.`
+    qtyErr.style.display = 'flex'
+    return
+  }
+
   const purpose = document.getElementById('booking-purpose').value.trim()
   if (purpose.length < 10) {
     purpErr.textContent = 'Jelaskan keperluan peminjaman minimal 10 karakter.'
@@ -552,7 +764,11 @@ async function submitDirectBooking() {
   try {
     const res = await api('/loans', {
       body: {
-        items: [{ itemId: selectedItem.id, qty: bookingQty }],
+        items: [{
+          itemId: selectedItem.id,
+          qty: bookingQty,
+          ...(selectedUnitCodes.length ? { unitCodes: selectedUnitCodes } : {}),
+        }],
         start: bookingDates.start,
         end: end,
         keperluan: purpose,
@@ -598,13 +814,21 @@ function handleAddToCart() {
     }
   }
 
+  if (selectedUnitCodes.length > 0 && selectedUnitCodes.length !== bookingQty) {
+    const qtyErr = document.getElementById('qty-error')
+    qtyErr.textContent = `Pilih ${bookingQty} kode unit atau sesuaikan jumlah unit.`
+    qtyErr.style.display = 'flex'
+    return
+  }
+
   state.cartDates = { start: bookingDates.start, end: end }
 
   const existing = state.cart.find((c) => c.itemId === selectedItem.id)
   if (existing) {
     existing.qty = bookingQty
+    existing.unitCodes = [...selectedUnitCodes]
   } else {
-    state.cart.push({ itemId: selectedItem.id, qty: bookingQty })
+    state.cart.push({ itemId: selectedItem.id, qty: bookingQty, unitCodes: [...selectedUnitCodes] })
   }
 
   // Persist cart
@@ -670,7 +894,7 @@ function openCartDrawer() {
           </div>
           <div style="flex: 1; min-width: 0;">
             <p style="font-weight: 600; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${it.nama}</p>
-            <p style="font-size: 0.75rem; color: var(--c-ink-2);">Tersedia ${max} unit</p>
+            <p style="font-size: 0.75rem; color: var(--c-ink-2);">Tersedia ${max} unit${line.unitCodes?.length ? ` · Unit: ${escHtml(line.unitCodes.join(', '))}` : ''}</p>
           </div>
           <div style="display: flex; align-items: center; gap: 0.375rem;">
             <button type="button" class="btn btn-secondary icon-btn-sm" onclick="window.changeCartQty('${it.id}', ${line.qty - 1})">−</button>
@@ -698,6 +922,9 @@ window.changeCartQty = function (itemId, nextQty) {
   const item = state.cart.find((c) => c.itemId === itemId)
   if (item) {
     item.qty = nextQty
+    if (item.unitCodes?.length && item.unitCodes.length !== nextQty) {
+      item.unitCodes = []
+    }
     persistCart()
     openCartDrawer()
   }

@@ -13,6 +13,7 @@ route('POST', '/admin/users', function () {
     $b = body();
     $nama = str_in($b, 'nama', 100);
     $nim = str_in($b, 'nim_nip', 30);
+    $kelas = str_in($b, 'kelas', 20);
     $email = mb_strtolower(str_in($b, 'email', 120));
     $role = str_in($b, 'role');
     $password = is_string($b['password'] ?? null) ? $b['password'] : '';
@@ -26,8 +27,8 @@ route('POST', '/admin/users', function () {
     if (mb_strlen($password) < 6) fail(400, 'Password awal minimal 6 karakter.');
 
     $id = uid('u');
-    q('INSERT INTO users (id, nama, nim_nip, email, password_hash, role, aktif) VALUES (?, ?, ?, ?, ?, ?, 1)',
-        [$id, $nama, $nim, $email, password_hash($password, PASSWORD_DEFAULT), $role]);
+    q('INSERT INTO users (id, nama, nim_nip, kelas, email, password_hash, role, aktif) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
+        [$id, $nama, $nim, $kelas, $email, password_hash($password, PASSWORD_DEFAULT), $role]);
     log_activity(['userId' => $me['id'], 'actor' => $me['nama'], 'action' => 'akun_dibuat', 'target' => $id, 'detail' => "$nama ($role)"]);
     return ['user' => public_user(find_user_or_404($id))];
 });
@@ -62,9 +63,10 @@ route('PUT', '/users/:id', function ($p) {
     if (array_key_exists('aktif', $b)) $next['aktif'] = $b['aktif'] ? 1 : 0;
     if (array_key_exists('hp', $b)) $next['hp'] = str_in($b, 'hp', 20);
     if (array_key_exists('kota', $b)) $next['kota'] = str_in($b, 'kota', 40);
+    if (array_key_exists('kelas', $b)) $next['kelas'] = str_in($b, 'kelas', 20);
 
-    q('UPDATE users SET nama = ?, nim_nip = ?, email = ?, role = ?, aktif = ?, hp = ?, kota = ? WHERE id = ?',
-        [$next['nama'], $next['nim_nip'], $next['email'], $next['role'], (int) $next['aktif'], $next['hp'], $next['kota'], $before['id']]);
+    q('UPDATE users SET nama = ?, nim_nip = ?, kelas = ?, email = ?, role = ?, aktif = ?, hp = ?, kota = ? WHERE id = ?',
+        [$next['nama'], $next['nim_nip'], $next['kelas'], $next['email'], $next['role'], (int) $next['aktif'], $next['hp'], $next['kota'], $before['id']]);
 
     $changes = [];
     if ($before['role'] !== $next['role']) $changes[] = "peran: {$before['role']} → {$next['role']}";

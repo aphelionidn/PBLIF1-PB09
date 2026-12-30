@@ -53,7 +53,8 @@ function getUser(id) {
 function getItemNames(loan) {
   return loan.items.map((i) => {
     const it = state.items.find((x) => x.id === i.itemId)
-    return it ? `${it.nama} (×${i.qty})` : `Barang (×${i.qty})`
+    const unitNote = i.unitCodes?.length ? ` [${i.unitCodes.join(', ')}]` : ''
+    return it ? `${it.nama} (×${i.qty})${unitNote}` : `Barang (×${i.qty})${unitNote}`
   }).join(', ')
 }
 
@@ -167,7 +168,10 @@ function renderReturnItemsInspection() {
             <div class="item-thumb" style="width: 32px; height: 32px; border-radius: 6px;">
               ${it && it.foto ? `<img src="${it.foto}">` : renderIcon('box', { size: 16 })}
             </div>
-            <strong style="font-size: 0.9375rem;">${it ? it.nama : 'Barang'}</strong>
+            <div style="min-width: 0;">
+              <strong style="font-size: 0.9375rem;">${it ? it.nama : 'Barang'}</strong>
+              ${i.unitCodes?.length ? `<div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-ink-2);">Unit: ${esc(i.unitCodes.join(', '))}</div>` : ''}
+            </div>
           </div>
           <span style="font-weight: 700; font-size: 0.875rem;">${i.qty} unit</span>
         </div>

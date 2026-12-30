@@ -31,7 +31,7 @@ export function buildRows({ loans = [], users = [], items = [], me = null }) {
     const u = userById.get(l.userId) || {}
     const lineItems = (l.items || []).map((li) => {
       const it = itemById.get(li.itemId) || {}
-      return { nama: it.nama || li.itemId || 'Barang', kategori: it.kategori || '—', qty: li.qty || 1, kondisi: li.kondisiKembali || '' }
+      return { nama: it.nama || li.itemId || 'Barang', kategori: it.kategori || '—', qty: li.qty || 1, unitCodes: li.unitCodes || [], kondisi: li.kondisiKembali || '' }
     })
     const returned = (l.history || []).filter((h) => h.status === 'Dikembalikan').pop()
     const returnedAt = returned ? day(returned.at) : ''
@@ -44,7 +44,7 @@ export function buildRows({ loans = [], users = [], items = [], me = null }) {
       nim: u.nim_nip || '',
       role: u.role || '',
       items: lineItems,
-      itemText: lineItems.map((x) => `${x.nama} ×${x.qty}`).join(', '),
+      itemText: lineItems.map((x) => `${x.nama} ×${x.qty}${x.unitCodes.length ? ` (${x.unitCodes.join(', ')})` : ''}`).join(', '),
       categories: [...new Set(lineItems.map((x) => x.kategori))],
       units: lineItems.reduce((a, x) => a + x.qty, 0),
       start: l.start || '',

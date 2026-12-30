@@ -16,9 +16,11 @@ let state = {
 }
 
 let activeCat = 'Semua'
+let activeCond = 'Semua'
 let searchQuery = ''
 let editingItem = null
 let deletingItem = null
+let inspectingItemId = null
 let editingCatOldName = null
 let currentUploadedPhoto = null
 
@@ -32,9 +34,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('add-item-btn').addEventListener('click', openAddItemModal)
   document.getElementById('manage-cats-btn').addEventListener('click', openCatsModal)
 
-  // Search input
+  // Search & Condition filter
   document.getElementById('admin-items-search').addEventListener('input', (e) => {
     searchQuery = e.target.value
+    renderItemsTable()
+  })
+  document.getElementById('admin-cond-filter')?.addEventListener('change', (e) => {
+    activeCond = e.target.value
     renderItemsTable()
   })
 
@@ -60,6 +66,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Categories modal events
   document.getElementById('close-cats-modal-btn').addEventListener('click', closeCatsModal)
   document.getElementById('add-cat-btn').addEventListener('click', executeAddCategory)
+
+  // Units (Cek Stok) modal events
+  document.getElementById('close-units-modal-btn')?.addEventListener('click', closeUnitsModal)
+  document.getElementById('done-units-modal-btn')?.addEventListener('click', closeUnitsModal)
+  document.getElementById('units-modal-backdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'units-modal-backdrop') closeUnitsModal()
+  })
+  document.getElementById('add-unit-btn')?.addEventListener('click', executeAddUnit)
 
   await loadData()
 })
@@ -109,10 +123,21 @@ function renderItemsTable() {
   const tbody = document.getElementById('items-tbody')
   const empty = document.getElementById('items-empty')
 
+  const q = searchQuery.toLowerCase().trim()
   const filtered = state.items.filter((item) => {
+    const units = item.units || []
     const matchCat = activeCat === 'Semua' || item.kategori === activeCat
-    const matchSearch = item.nama.toLowerCase().includes(searchQuery.toLowerCase())
-    return matchCat && matchSearch
+    const matchCond =
+      activeCond === 'Semua' ||
+      item.kondisi === activeCond ||
+      units.some((u) => u.kondisi === activeCond)
+    const unitText = units.map((u) => `${u.kode_unit || ''} ${u.lokasi || ''}`).join(' ')
+    const matchSearch =
+      !q ||
+      `${item.nama || ''} ${item.kode_barang || ''} ${item.kategori || ''} ${item.lokasi || ''} ${unitText}`
+        .toLowerCase()
+        .includes(q)
+    return matchCat && matchCond && matchSearch
   })
 
   if (filtered.length === 0) {
@@ -124,7 +149,15 @@ function renderItemsTable() {
   empty.style.display = 'none'
 
   tbody.innerHTML = filtered.map((it) => {
-    const condTone = it.kondisi === 'Baik' ? 'green' : 'orange'
+    const condTone = it.kondisi === 'Baik' ? 'green' : it.kondisi === 'Rusak Berat' ? 'red' : 'orange'
+    const units = it.units || []
+    const nonMain = units.filter((u) => u.kondisi !== it.kondisi)
+    const summarySub = nonMain.length
+      ? `<div style="font-size: 0.75rem; color: var(--c-ink-2); margin-top: 0.25rem;">${['Baik', 'Rusak Ringan', 'Rusak Berat'].map((c) => {
+          const n = units.filter((u) => u.kondisi === c).length
+          return n ? `${n} ${c}` : ''
+        }).filter(Boolean).join(' · ')}</div>`
+      : ''
 
     return `
       <tr>
@@ -133,18 +166,25 @@ function renderItemsTable() {
             <div class="item-thumb" style="width: 44px; height: 44px; border-radius: var(--radius-md);">
               ${it.foto ? `<img src="${it.foto}">` : renderIcon('box', { size: 20 })}
             </div>
-            <span style="font-weight: 600;">${it.nama}</span>
+            <div>
+              <div style="font-weight: 600;">${it.nama}</div>
+              ${it.kode_barang ? `<div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--c-ink-2);">${it.kode_barang}</div>` : ''}
+            </div>
           </div>
         </td>
         <td style="color: var(--c-ink-2); font-weight: 500;">${it.kategori}</td>
+        <td style="color: var(--c-ink-2); font-size: 0.875rem;">${it.lokasi || '—'}</td>
         <td style="font-weight: 600;">${it.stok_total} unit</td>
-        <td><span class="pill pill-${condTone}">${it.kondisi}</span></td>
+        <td><span class="pill pill-${condTone}">${it.kondisi}</span>${summarySub}</td>
         <td style="text-align: right;">
-          <div style="display: flex; justify-content: flex-end; gap: 0.25rem;">
-            <button type="button" class="icon-btn icon-btn-sm" onclick="window.editItem('${it.id}')" title="Edit ${it.nama}">
+          <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.25rem;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="window.openUnitsModal('${it.id}')" title="Lihat & kelola unit ${escHtml(it.nama)}">
+              Cek Stok
+            </button>
+            <button type="button" class="icon-btn icon-btn-sm" onclick="window.editItem('${it.id}')" title="Edit ${escHtml(it.nama)}">
               ${renderIcon('edit', { size: 16 })}
             </button>
-            <button type="button" class="icon-btn icon-btn-sm" style="color: var(--c-danger);" onclick="window.promptDelete('${it.id}')" title="Hapus ${it.nama}">
+            <button type="button" class="icon-btn icon-btn-sm" style="color: var(--c-danger);" onclick="window.promptDelete('${it.id}')" title="Hapus ${escHtml(it.nama)}">
               ${renderIcon('trash', { size: 16 })}
             </button>
           </div>
@@ -162,9 +202,11 @@ function openAddItemModal() {
   currentUploadedPhoto = null
 
   document.getElementById('item-form-title').textContent = 'Tambah Barang'
+  document.getElementById('item-code-input').value = ''
   document.getElementById('item-name-input').value = ''
   document.getElementById('item-stock-input').value = '1'
   document.getElementById('item-cond-select').value = 'Baik'
+  document.getElementById('item-location-input').value = ''
   document.getElementById('item-desc-input').value = ''
 
   populateCatSelect()
@@ -181,9 +223,11 @@ window.editItem = function (itemId) {
   currentUploadedPhoto = item.foto || null
 
   document.getElementById('item-form-title').textContent = 'Edit Barang'
+  document.getElementById('item-code-input').value = item.kode_barang || ''
   document.getElementById('item-name-input').value = item.nama
   document.getElementById('item-stock-input').value = item.stok_total
   document.getElementById('item-cond-select').value = item.kondisi
+  document.getElementById('item-location-input').value = item.lokasi || ''
   document.getElementById('item-desc-input').value = item.deskripsi
 
   populateCatSelect(item.kategori)
@@ -207,6 +251,7 @@ function populateCatSelect(selectedCat) {
 }
 
 function clearFormErrors() {
+  document.getElementById('err-kode').style.display = 'none'
   document.getElementById('err-nama').style.display = 'none'
   document.getElementById('err-cat').style.display = 'none'
   document.getElementById('err-stok').style.display = 'none'
@@ -296,15 +341,23 @@ function resizeImage(file, maxDimension, quality) {
 }
 
 async function executeSaveItem() {
+  const code = document.getElementById('item-code-input').value.trim().toUpperCase()
   const name = document.getElementById('item-name-input').value.trim()
   const cat = document.getElementById('item-cat-select').value
   const stock = parseInt(document.getElementById('item-stock-input').value, 10)
   const cond = document.getElementById('item-cond-select').value
+  const lokasi = document.getElementById('item-location-input').value.trim()
   const desc = document.getElementById('item-desc-input').value.trim()
 
   clearFormErrors()
   let hasErr = false
 
+  if (!/^[A-Z0-9_-]{2,20}$/.test(code)) {
+    const el = document.getElementById('err-kode')
+    el.textContent = 'Kode/prefix 2–20 karakter huruf, angka, "-" atau "_".'
+    el.style.display = 'flex'
+    hasErr = true
+  }
   if (name.length < 3) {
     const el = document.getElementById('err-nama')
     el.textContent = 'Nama barang minimal 3 karakter.'
@@ -334,10 +387,12 @@ async function executeSaveItem() {
 
   const itemPayload = {
     id: editingItem ? editingItem.id : 'i' + Date.now(),
+    kode_barang: code,
     nama: name,
     kategori: cat,
     stok_total: stock,
     kondisi: cond,
+    lokasi: lokasi,
     deskripsi: desc,
     foto: currentUploadedPhoto || undefined,
   }
@@ -387,6 +442,127 @@ async function executeDeleteItem() {
     await loadData()
   } catch (err) {
     showToast(err.message, 'danger')
+  } finally {
+    btn.disabled = false
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Cek Stok / Kelola Unit Modal
+// -----------------------------------------------------------------------------
+function replaceUpdatedItem(updated) {
+  if (!updated) return
+  const idx = state.items.findIndex((i) => i.id === updated.id)
+  if (idx >= 0) state.items[idx] = updated
+  renderItemsTable()
+}
+
+window.openUnitsModal = function (itemId) {
+  const item = state.items.find((i) => i.id === itemId)
+  if (!item) return
+  inspectingItemId = itemId
+  renderUnitsModal()
+  document.getElementById('units-modal-backdrop').style.display = 'flex'
+}
+
+function closeUnitsModal() {
+  document.getElementById('units-modal-backdrop').style.display = 'none'
+  inspectingItemId = null
+}
+
+function renderUnitsModal() {
+  const item = state.items.find((i) => i.id === inspectingItemId)
+  if (!item) return
+  const units = item.units || []
+
+  document.getElementById('units-modal-title').textContent = `Cek Stok — ${item.nama}`
+  document.getElementById('units-modal-subtitle').textContent =
+    `Prefix: ${item.kode_barang || '-'} · ${units.length} unit tercatat`
+
+  const cBaik = units.filter((u) => u.kondisi === 'Baik').length
+  const cRingan = units.filter((u) => u.kondisi === 'Rusak Ringan').length
+  const cBerat = units.filter((u) => u.kondisi === 'Rusak Berat').length
+  document.getElementById('units-summary').innerHTML = `
+    <span class="pill pill-green">Baik: ${cBaik}</span>
+    <span class="pill pill-orange">Rusak Ringan: ${cRingan}</span>
+    <span class="pill pill-red">Rusak Berat: ${cBerat}</span>
+  `
+
+  const listEl = document.getElementById('units-list-container')
+  if (units.length === 0) {
+    listEl.innerHTML = '<p style="font-size: 0.875rem; color: var(--c-ink-2); text-align: center; padding: 1.5rem;">Belum ada unit terdaftar.</p>'
+    return
+  }
+
+  listEl.innerHTML = units.map((u) => `
+    <div class="card" data-unit-row="${u.id}" style="padding: 0.625rem 0.75rem; background: var(--c-surface-muted); display: grid; grid-template-columns: minmax(90px, auto) 140px 1fr auto; gap: 0.5rem; align-items: center;">
+      <span style="font-family: var(--font-mono); font-weight: 700; font-size: 0.875rem;">${escHtml(u.kode_unit)}</span>
+      <select class="select" data-unit-cond="${u.id}" style="min-height: 36px; font-size: 0.8125rem;">
+        <option value="Baik" ${u.kondisi === 'Baik' ? 'selected' : ''}>Baik</option>
+        <option value="Rusak Ringan" ${u.kondisi === 'Rusak Ringan' ? 'selected' : ''}>Rusak Ringan</option>
+        <option value="Rusak Berat" ${u.kondisi === 'Rusak Berat' ? 'selected' : ''}>Rusak Berat</option>
+      </select>
+      <input type="text" class="input" data-unit-loc="${u.id}" value="${escHtml(u.lokasi || '')}" placeholder="Lokasi (opsional)…" maxlength="100" style="min-height: 36px; font-size: 0.8125rem;">
+      <div style="display: flex; gap: 0.25rem;">
+        <button type="button" class="btn btn-primary btn-sm" data-unit-save="${u.id}">Simpan</button>
+        <button type="button" class="icon-btn icon-btn-sm" style="color: var(--c-danger);" data-unit-del="${u.id}" title="Hapus ${escHtml(u.kode_unit)}">
+          ${renderIcon('trash', { size: 15 })}
+        </button>
+      </div>
+    </div>
+  `).join('')
+
+  listEl.querySelectorAll('[data-unit-save]').forEach((btn) => {
+    btn.addEventListener('click', () => saveUnitRow(Number(btn.dataset.unitSave)))
+  })
+  listEl.querySelectorAll('[data-unit-del]').forEach((btn) => {
+    btn.addEventListener('click', () => deleteUnitRow(Number(btn.dataset.unitDel)))
+  })
+}
+
+async function saveUnitRow(unitId) {
+  if (!inspectingItemId) return
+  const cond = document.querySelector(`[data-unit-cond="${unitId}"]`)?.value
+  const loc = document.querySelector(`[data-unit-loc="${unitId}"]`)?.value.trim() ?? ''
+  try {
+    const res = await api(`/items/${inspectingItemId}/units/${unitId}`, {
+      method: 'PUT',
+      body: { kondisi: cond, lokasi: loc },
+    })
+    replaceUpdatedItem(res.item)
+    renderUnitsModal()
+    showToast('Unit berhasil diperbarui', 'success')
+  } catch (err) {
+    showToast(err.message || 'Gagal memperbarui unit', 'danger')
+  }
+}
+
+async function deleteUnitRow(unitId) {
+  if (!inspectingItemId) return
+  const item = state.items.find((i) => i.id === inspectingItemId)
+  const unit = (item?.units || []).find((u) => u.id === unitId)
+  if (!confirm(`Hapus unit ${unit?.kode_unit || ''} dari stok?`)) return
+  try {
+    const res = await api(`/items/${inspectingItemId}/units/${unitId}`, { method: 'DELETE' })
+    replaceUpdatedItem(res.item)
+    renderUnitsModal()
+    showToast('Unit dihapus dan stok diperbarui', 'info')
+  } catch (err) {
+    showToast(err.message || 'Gagal menghapus unit', 'danger')
+  }
+}
+
+async function executeAddUnit() {
+  if (!inspectingItemId) return
+  const btn = document.getElementById('add-unit-btn')
+  btn.disabled = true
+  try {
+    const res = await api(`/items/${inspectingItemId}/units`, { method: 'POST', body: {} })
+    replaceUpdatedItem(res.item)
+    renderUnitsModal()
+    showToast('Unit baru ditambahkan', 'success')
+  } catch (err) {
+    showToast(err.message || 'Gagal menambah unit', 'danger')
   } finally {
     btn.disabled = false
   }

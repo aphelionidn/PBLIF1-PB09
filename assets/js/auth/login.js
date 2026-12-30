@@ -20,6 +20,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Sinkronkan ringkasan inventaris pada panel kiri dari database
+  api('/public/stats')
+    .then((s) => {
+      const typesEl = document.getElementById('stat-item-types')
+      const unitsEl = document.getElementById('stat-available-units')
+      if (typesEl && typeof s.itemTypes === 'number') typesEl.textContent = s.itemTypes
+      if (unitsEl && typeof s.availableUnits === 'number') unitsEl.textContent = s.availableUnits
+    })
+    .catch(() => {})
+
   const form = document.getElementById('login-form')
   const idInput = document.getElementById('login-id')
   const pwInput = document.getElementById('login-pw')

@@ -383,6 +383,13 @@
             </div>
             <div class="profile-row">
               <span style="font-size: 0.875rem; color: var(--c-ink-2); display: flex; align-items: center; gap: 0.5rem;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/></svg>
+                <span>Kelas</span>
+              </span>
+              <span style="font-size: 0.9375rem; font-weight: 600; color: var(--c-ink);" id="meta-kelas">—</span>
+            </div>
+            <div class="profile-row">
+              <span style="font-size: 0.875rem; color: var(--c-ink-2); display: flex; align-items: center; gap: 0.5rem;">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>
                 <span>Email Kampus</span>
               </span>
@@ -539,13 +546,17 @@
       <form id="edit-profile-form">
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
           <div class="field">
-            <label class="field-label" for="edit-nama">Nama Lengkap</label>
+            <label class="field-label" for="edit-nama">Nama Lengkap<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="text" id="edit-nama" class="input" required minlength="3">
           </div>
           <div class="field">
             <label class="field-label" for="edit-hp">Nomor HP</label>
             <input type="tel" id="edit-hp" class="input" placeholder="08xx xxxx xxxx">
             <p style="font-size: 0.75rem; color: var(--c-ink-2); margin-top: 0.25rem;">Opsional, untuk konfirmasi peminjaman.</p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="edit-kelas">Kelas</label>
+            <input type="text" id="edit-kelas" class="input" placeholder="Contoh: IF-1A" maxlength="20">
           </div>
           <div class="field">
             <label class="field-label" for="edit-kota">Kota Domisili</label>
@@ -592,15 +603,15 @@
       <form id="change-pw-form">
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
           <div class="field">
-            <label class="field-label" for="pw-current">Password Saat Ini</label>
+            <label class="field-label" for="pw-current">Password Saat Ini<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="password" id="pw-current" class="input" required autocomplete="current-password">
           </div>
           <div class="field">
-            <label class="field-label" for="pw-new">Password Baru</label>
+            <label class="field-label" for="pw-new">Password Baru<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="password" id="pw-new" class="input" required minlength="6" autocomplete="new-password">
           </div>
           <div class="field">
-            <label class="field-label" for="pw-confirm">Ulangi Password Baru</label>
+            <label class="field-label" for="pw-confirm">Ulangi Password Baru<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="password" id="pw-confirm" class="input" required minlength="6" autocomplete="new-password">
           </div>
         </div>

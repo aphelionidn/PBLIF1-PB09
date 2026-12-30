@@ -42,12 +42,20 @@
         <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
           <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;">
             <div class="chips-container" id="admin-category-chips"></div>
-            <div class="glass" style="padding: 0.25rem; border-radius: var(--radius-lg); width: 100%; max-width: 320px;">
-              <div class="search-box">
-                <span class="search-box-icon">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
-                </span>
-                <input type="text" id="admin-items-search" class="input search-box-input" style="min-height: 38px; font-size: 0.875rem;" placeholder="Cari nama barang…">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+              <select id="admin-cond-filter" class="select" aria-label="Filter kondisi barang" style="min-height: 40px; min-width: 150px;">
+                <option value="Semua">Semua Kondisi</option>
+                <option value="Baik">Baik</option>
+                <option value="Rusak Ringan">Rusak Ringan</option>
+                <option value="Rusak Berat">Rusak Berat</option>
+              </select>
+              <div class="glass" style="padding: 0.25rem; border-radius: var(--radius-lg); width: 100%; max-width: 280px;">
+                <div class="search-box">
+                  <span class="search-box-icon">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+                  </span>
+                  <input type="text" id="admin-items-search" class="input search-box-input" style="min-height: 38px; font-size: 0.875rem;" placeholder="Cari kode, nama, atau lokasi…">
+                </div>
               </div>
             </div>
           </div>
@@ -60,6 +68,7 @@
               <tr>
                 <th>Barang</th>
                 <th>Kategori</th>
+                <th>Lokasi</th>
                 <th>Stok Total</th>
                 <th>Kondisi</th>
                 <th style="text-align: right;">Aksi</th>
@@ -109,36 +118,50 @@
           </div>
         </div>
 
-        <div class="field">
-          <label class="field-label" for="item-name-input">Nama Barang</label>
-          <input type="text" id="item-name-input" class="input" placeholder="Mis. Proyektor Epson EB-X400">
-          <span class="field-error" id="err-nama" style="display: none;"></span>
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem;">
+          <div class="field">
+            <label class="field-label" for="item-code-input">Kode / Prefix Unit<span class="req-mark" aria-hidden="true">*</span></label>
+            <input type="text" id="item-code-input" class="input" placeholder="Mis. LPT" maxlength="20" style="text-transform: uppercase;">
+            <span class="field-helper">Untuk kode unit, mis. LPT-1, LPT-2.</span>
+            <span class="field-error" id="err-kode" style="display: none;"></span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="item-name-input">Nama Barang<span class="req-mark" aria-hidden="true">*</span></label>
+            <input type="text" id="item-name-input" class="input" placeholder="Mis. Proyektor Epson EB-X400">
+            <span class="field-error" id="err-nama" style="display: none;"></span>
+          </div>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="field">
-            <label class="field-label" for="item-cat-select">Kategori</label>
+            <label class="field-label" for="item-cat-select">Kategori<span class="req-mark" aria-hidden="true">*</span></label>
             <select id="item-cat-select" class="select"></select>
             <span class="field-error" id="err-cat" style="display: none;"></span>
           </div>
           <div class="field">
-            <label class="field-label" for="item-stock-input">Stok Total</label>
+            <label class="field-label" for="item-stock-input">Stok Total<span class="req-mark" aria-hidden="true">*</span></label>
             <input type="number" id="item-stock-input" class="input" min="1" value="1">
             <span class="field-error" id="err-stok" style="display: none;"></span>
           </div>
         </div>
 
-        <div class="field">
-          <label class="field-label" for="item-cond-select">Kondisi Fisik</label>
-          <select id="item-cond-select" class="select">
-            <option value="Baik">Baik</option>
-            <option value="Rusak Ringan">Rusak Ringan</option>
-            <option value="Rusak Berat">Rusak Berat</option>
-          </select>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="field">
+            <label class="field-label" for="item-cond-select">Kondisi Fisik<span class="req-mark" aria-hidden="true">*</span></label>
+            <select id="item-cond-select" class="select">
+              <option value="Baik">Baik</option>
+              <option value="Rusak Ringan">Rusak Ringan</option>
+              <option value="Rusak Berat">Rusak Berat</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="item-location-input">Lokasi Penyimpanan (opsional)</label>
+            <input type="text" id="item-location-input" class="input" placeholder="Opsional, mis. Lemari AV Lab TA 10.4" maxlength="100">
+          </div>
         </div>
 
         <div class="field">
-          <label class="field-label" for="item-desc-input">Deskripsi Barang</label>
+          <label class="field-label" for="item-desc-input">Deskripsi Barang<span class="req-mark" aria-hidden="true">*</span></label>
           <textarea id="item-desc-input" class="textarea" rows="3" placeholder="Jelaskan kelengkapan, spesifikasi, atau aksesoris barang…"></textarea>
           <span class="field-error" id="err-desc" style="display: none;"></span>
         </div>
@@ -187,6 +210,29 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" id="abort-delete-btn">Batal</button>
         <button type="button" class="btn btn-danger" id="confirm-delete-btn">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cek Stok / Kelola Unit Modal -->
+  <div class="overlay-backdrop" id="units-modal-backdrop" style="display: none;">
+    <div class="modal-dialog is-wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="units-modal-title">Cek Stok Unit</h2>
+          <p style="font-size: 0.8125rem; color: var(--c-ink-2);" id="units-modal-subtitle">-</p>
+        </div>
+        <button type="button" class="icon-btn icon-btn-sm" id="close-units-modal-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;">
+          <div id="units-summary" style="display: flex; flex-wrap: wrap; gap: 0.375rem;"></div>
+          <button type="button" class="btn btn-primary btn-sm" id="add-unit-btn">+ Tambah Unit</button>
+        </div>
+        <div id="units-list-container" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="done-units-modal-btn">Tutup</button>
       </div>
     </div>
   </div>

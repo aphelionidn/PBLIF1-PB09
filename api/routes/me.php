@@ -21,10 +21,11 @@ route('PUT', '/me', function () {
         if ($hp !== '' && !preg_match('/^\+?[0-9 ]{8,16}$/', $hp)) fail(400, 'Nomor HP tidak valid.');
     }
     $kota = array_key_exists('kota', $b) ? str_in($b, 'kota', 40) : $u['kota'];
+    $kelas = array_key_exists('kelas', $b) ? str_in($b, 'kelas', 20) : ($u['kelas'] ?? '');
     // `foto` boleh dikosongkan ("") untuk menghapus foto profil; tidak dikirim = tidak diubah.
     $foto = array_key_exists('foto', $b) ? stored_path(str_in($b, 'foto', 600)) : $u['foto'];
 
-    q('UPDATE users SET nama = ?, hp = ?, kota = ?, foto = ? WHERE id = ?', [$nama, $hp, $kota, $foto, $u['id']]);
+    q('UPDATE users SET nama = ?, hp = ?, kota = ?, kelas = ?, foto = ? WHERE id = ?', [$nama, $hp, $kota, $kelas, $foto, $u['id']]);
     $onlyFoto = !array_diff(array_keys($b), ['foto']);
     log_activity(['userId' => $u['id'], 'actor' => $nama, 'action' => 'profil_diubah',
         'detail' => $onlyFoto ? ($foto === '' ? 'Foto profil dihapus' : 'Foto profil diganti') : null]);
@@ -57,13 +58,21 @@ route('PUT', '/me/cart', function () {
         if (!is_array($c) || !is_string($c['itemId'] ?? null)) continue;
         $qty = (int) ($c['qty'] ?? 0);
         if ($qty < 1) continue;
-        $merged[$c['itemId']] = ($merged[$c['itemId']] ?? 0) + $qty;
+        $codes = is_array($c['unitCodes'] ?? null)
+            ? array_values(array_unique(array_filter(array_map('strval', $c['unitCodes']), fn ($x) => $x !== '')))
+            : [];
+        $prev = $merged[$c['itemId']] ?? ['qty' => 0, 'codes' => []];
+        $merged[$c['itemId']] = [
+            'qty'   => $prev['qty'] + $qty,
+            'codes' => array_values(array_unique(array_merge($prev['codes'], $codes))),
+        ];
     }
     tx(function () use ($u, $merged, $start, $end) {
         q('DELETE FROM carts WHERE user_id = ?', [$u['id']]);
-        foreach ($merged as $itemId => $qty) {
-            q('INSERT INTO carts (user_id, item_id, qty)
-               SELECT ?, id, ? FROM items WHERE id = ? AND dihapus = 0', [$u['id'], $qty, $itemId]);
+        foreach ($merged as $itemId => $entry) {
+            q('INSERT INTO carts (user_id, item_id, qty, unit_codes)
+               SELECT ?, id, ?, ? FROM items WHERE id = ? AND dihapus = 0',
+                [$u['id'], $entry['qty'], mb_substr(implode(',', $entry['codes']), 0, 500), $itemId]);
         }
         q('UPDATE users SET cart_start = ?, cart_end = ? WHERE id = ?', [$start, $end, $u['id']]);
     });

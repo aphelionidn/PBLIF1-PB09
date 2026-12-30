@@ -26,9 +26,16 @@ route('POST', '/loans', function () {
     $now = today();
 
     $wanted = [];
+    $wantedUnits = [];
     foreach (is_array($b['items'] ?? null) ? $b['items'] : [] as $i) {
         if (!is_array($i) || !is_string($i['itemId'] ?? null)) continue;
         $wanted[$i['itemId']] = ($wanted[$i['itemId']] ?? 0) + (int) ($i['qty'] ?? 0);
+        $codes = is_array($i['unitCodes'] ?? null)
+            ? array_values(array_unique(array_filter(array_map('strval', $i['unitCodes']), fn ($x) => $x !== '')))
+            : [];
+        if ($codes) {
+            $wantedUnits[$i['itemId']] = array_values(array_unique(array_merge($wantedUnits[$i['itemId']] ?? [], $codes)));
+        }
     }
     if (!$wanted) fail(400, 'Pilih minimal satu barang.');
     $keperluan = str_in($b, 'keperluan', 1000);
@@ -43,7 +50,7 @@ route('POST', '/loans', function () {
         fail(400, "Durasi maksimal {$rules['maxLoanDurationDays']} hari.");
     }
 
-    return with_lock('pinjamin_stock', function () use ($u, $wanted, $keperluan, $start, $end, $rules) {
+    return with_lock('pinjamin_stock', function () use ($u, $wanted, $wantedUnits, $keperluan, $start, $end, $rules) {
         $active = array_column(rows('SELECT DISTINCT li.item_id FROM loans l JOIN loan_items li ON li.loan_id = l.id
                                       WHERE l.user_id = ? AND l.status IN (' . in_list(ACTIVE) . ')',
             array_merge([$u['id']], ACTIVE)), 'item_id');
@@ -57,14 +64,29 @@ route('POST', '/loans', function () {
                 $nama = val('SELECT nama FROM items WHERE id = ?', [$itemId]) ?? $itemId;
                 fail(409, "Stok $nama tidak cukup (sisa $left).");
             }
+            $codes = $wantedUnits[$itemId] ?? [];
+            if ($codes) {
+                if (count($codes) !== $qty) {
+                    fail(400, 'Jumlah kode unit yang dipilih harus sama dengan jumlah unit yang dipinjam.');
+                }
+                $validCodes = array_column(rows('SELECT kode_unit FROM item_units WHERE item_id = ?', [$itemId]), 'kode_unit');
+                $invalid = array_diff($codes, $validCodes);
+                if ($invalid) fail(400, 'Kode unit tidak valid: ' . implode(', ', $invalid));
+                $taken = occupied_units_range($itemId, $start, $end);
+                $conflict = array_intersect($codes, $taken);
+                if ($conflict) {
+                    fail(409, 'Unit ' . implode(', ', $conflict) . ' sudah dipesan pada tanggal tersebut.');
+                }
+            }
         }
 
-        $id = tx(function () use ($u, $wanted, $keperluan, $start, $end) {
+        $id = tx(function () use ($u, $wanted, $wantedUnits, $keperluan, $start, $end) {
             $id = next_loan_id();
             q('INSERT INTO loans (id, user_id, start_date, end_date, keperluan, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
                 [$id, $u['id'], $start, $end, $keperluan, 'Menunggu', stamp()]);
             foreach ($wanted as $itemId => $qty) {
-                q('INSERT INTO loan_items (loan_id, item_id, qty) VALUES (?, ?, ?)', [$id, $itemId, $qty]);
+                $unitCsv = mb_substr(implode(',', $wantedUnits[$itemId] ?? []), 0, 500);
+                q('INSERT INTO loan_items (loan_id, item_id, qty, unit_codes) VALUES (?, ?, ?, ?)', [$id, $itemId, $qty, $unitCsv]);
             }
             add_history($id, 'Menunggu', $u['nama']);
             push_notif(['roles' => ['Dosen', 'Admin'], 'kind' => 'booking', 'title' => 'Booking baru masuk',
